@@ -19,6 +19,10 @@ public enum ReportComponents {
         "ListItem": ComponentDefinition { AnyView(ReportListItem(context: $0)) },
         "Table": ComponentDefinition { AnyView(ReportTable(props: $0.props)) },
         "Delta": ComponentDefinition { AnyView(ReportDelta(props: $0.props)) },
+        "Segmented": ComponentDefinition { AnyView(ReportSegmented(context: $0)) },
+        "Tabs": ComponentDefinition { AnyView(ReportTabs(context: $0)) },
+        "Collapsible": ComponentDefinition { AnyView(ReportCollapsible(context: $0)) },
+        "Switch": ComponentDefinition { AnyView(ReportSwitch(context: $0)) },
     ]
 
     /// The registry every report renders with.

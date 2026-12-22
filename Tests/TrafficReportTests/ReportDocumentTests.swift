@@ -4,6 +4,24 @@ import Testing
 @testable import TrafficReport
 
 struct ReportDocumentTests {
+    @Test("content warnings name an SF Symbol that does not exist and text past what its lines show")
+    func contentIssues() throws {
+        let longDetail = String(repeating: "长", count: 80)
+        let text = """
+        {"root": "main", "elements": {
+          "main": {"type": "Column", "children": ["k", "l"]},
+          "k": {"type": "Metric", "props": {"label": "Visits", "value": "1", "icon": "not.a.symbol", "detail": "\(longDetail)"}},
+          "l": {"type": "ListItem", "props": {"title": "ok", "icon": "eye"}}
+        }}
+        """
+        let spec = try ReportDocument.compile(text, format: .spec).spec
+        let issues = ReportDocument.contentIssues(for: spec)
+        #expect(issues.map(\.code) == ["unknown_symbol", "text_too_long"])
+        #expect(issues.allSatisfy { $0.severity == .warning && $0.elementKey == "k" })
+        #expect(ReportDocument.issues(for: spec).contains { $0.code == "unknown_symbol" })
+        #expect(ReportDocument.symbolExists("eye"))
+    }
+
     @Test("a complete spec is detected from its object, a stream from its first patch line")
     func detectsFormat() {
         #expect(ReportDocument.detect(ReportSamples.weekly) == .spec)
@@ -21,7 +39,7 @@ struct ReportDocumentTests {
         let fromSpec = try ReportDocument.compile(ReportSamples.weekly, format: .spec)
         let fromStream = try ReportDocument.compile(ReportSamples.weeklyStream, format: .stream)
         #expect(fromSpec.patchCount == 0)
-        #expect(fromSpec.spec.elements.count == 19)
+        #expect(fromSpec.spec.elements.count == 22)
         #expect(fromStream.patchCount > 17)
         #expect(fromStream.spec == fromSpec.spec)
     }

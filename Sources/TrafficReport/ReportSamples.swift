@@ -2,19 +2,21 @@ import Foundation
 
 /// Sample reports for previews, tests and the skill's format reference.
 public enum ReportSamples {
-    /// A complete weekly traffic report: narrative, KPIs, a two-week trend,
-    /// sources, a table of top pages, and an alert the reader can toggle with
-    /// a switch.
+    /// A complete weekly traffic report: narrative, KPIs with a sparkline, a
+    /// two-week trend, tabs over the sources and the top pages, a folded
+    /// method note, and an alert the reader can toggle with a switch.
     public static let weekly: String = """
     {
       "root": "main",
-      "state": { "showAlert": true },
+      "state": { "showAlert": true, "view": "Top sources" },
       "elements": {
-        "main": { "type": "Column", "gap": "lg", "children": ["title", "summary", "kpis", "alert-switch", "alert", "trend-card", "sources", "pages"] },
+        "main": { "type": "Column", "gap": "lg", "children": ["title", "summary", "kpis", "alert-switch", "alert", "trend-card", "explore", "method"] },
         "title": { "type": "Heading", "props": { "text": "Weekly traffic — example.com", "level": "h1" } },
-        "summary": { "type": "Text", "props": { "text": "Visits fell 12% week over week. The drop is concentrated in search traffic to the pricing page; direct and referral traffic are flat.", "variant": "lead" } },
+        "summary": { "type": "Text", "props": { "text": "Visits fell **12%** week over week. The drop is concentrated in search traffic to the pricing page; direct and referral traffic are flat.", "variant": "lead", "markdown": true } },
         "kpis": { "type": "Row", "gap": "md", "children": ["kpi-visits", "kpi-visitors", "kpi-bounce"] },
-        "kpi-visits": { "type": "Metric", "props": { "label": "Visits", "value": "12,410", "trend": "down", "detail": "−12% vs. last week", "icon": "eye" } },
+        "kpi-visits": { "type": "Metric", "props": { "label": "Visits", "value": "12,410", "trend": "down", "detail": "−12% vs. last week", "icon": "eye", "sparkline": [
+            { "x": "Mon", "y": 1840 }, { "x": "Tue", "y": 1910 }, { "x": "Wed", "y": 1760 }, { "x": "Thu", "y": 1690 }, { "x": "Fri", "y": 1520 }, { "x": "Sat", "y": 1180 }, { "x": "Sun", "y": 1310 }
+          ] } },
         "kpi-visitors": { "type": "Metric", "props": { "label": "Unique visitors", "value": "8,930", "trend": "down", "detail": "−8% vs. last week", "icon": "person.2" } },
         "kpi-bounce": { "type": "Metric", "props": { "label": "Bounce rate", "value": "54%", "trend": "up", "sentiment": "bad", "detail": "+6 pts vs. last week", "icon": "arrow.uturn.left", "tint": "orange" } },
         "alert-switch": { "type": "Switch", "props": { "label": "Show the finding", "checked": { "$bindState": "/showAlert" } } },
@@ -32,6 +34,7 @@ public enum ReportSamples {
             { "x": "Sun", "y": 1540 }
           ] }
         ] } },
+        "explore": { "type": "Tabs", "props": { "tabs": ["Top sources", "Top pages"], "value": { "$bindState": "/view" } }, "children": ["sources", "pages"] },
         "sources": { "type": "Card", "props": { "title": "Top sources" }, "children": ["sources-chart", "sources-list"] },
         "sources-chart": { "type": "BarChart", "props": { "data": [
           { "x": "Search", "y": 5820 }, { "x": "Direct", "y": 3110 }, { "x": "Referral", "y": 2040 },
@@ -52,7 +55,9 @@ public enum ReportSamples {
           { "page": "/pricing", "visits": 2310, "share": 10.6, "change": "−31%" },
           { "page": "/docs", "visits": 1480, "share": 6.8, "change": "+2%" },
           { "page": "/blog/launch", "visits": 920, "share": 4.2, "change": "new" }
-        ] } }
+        ] } },
+        "method": { "type": "Collapsible", "props": { "title": "Method and data sources", "description": "How the numbers were computed" }, "children": ["method-text"] },
+        "method-text": { "type": "Text", "props": { "text": "- Visits and visitors come from the warehouse events table, deduplicated per session.\\n- The share is of all page views in the period; change compares with the week before.\\n- Bounce rate follows the analytics tool's definition: a session with one page view.", "variant": "caption", "markdown": true } }
       }
     }
     """
@@ -61,8 +66,9 @@ public enum ReportSamples {
     /// stream version.
     static let weeklyElementOrder = [
         "main", "title", "summary", "kpis", "kpi-visits", "kpi-visitors", "kpi-bounce",
-        "alert-switch", "alert", "trend-card", "trend", "sources", "sources-chart",
+        "alert-switch", "alert", "trend-card", "trend", "explore", "sources", "sources-chart",
         "sources-list", "source-1", "source-2", "source-3", "pages", "pages-table",
+        "method", "method-text",
     ]
 
     /// The same report as a JSONL patch stream: one RFC 6902 `add` per line,

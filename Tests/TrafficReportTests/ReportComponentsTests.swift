@@ -90,4 +90,50 @@ struct ReportComponentsTests {
         #expect(ReportListItem.badge(["badge": ["variant": "success"]]) == nil)
         #expect(ReportListItem.badge([:]) == nil)
     }
+
+    @Test("a segmented control's options come from strings or {label, value}; the choice follows state, then local, then the first")
+    func segmented() {
+        let options = ReportSegmented.options(["options": ["7 天", ["label": "28 天", "value": 28]]])
+        #expect(options.map(\.label) == ["7 天", "28 天"])
+        #expect(options.map(\.id) == ["7 天", "28"])
+        #expect(ReportSegmented.selected(options, state: .number(28), local: nil) == "28")
+        #expect(ReportSegmented.selected(options, state: .string("90 天"), local: .string("7 天")) == "7 天")
+        #expect(ReportSegmented.selected(options, state: nil, local: nil) == "7 天")
+        #expect(ReportSegmented.selected([], state: nil, local: nil) == nil)
+    }
+
+    @Test("tabs resolve their panel from a position or a label")
+    func tabs() {
+        let tabs = ReportTabs.tabs(["tabs": ["渠道", ["label": "地区"], "页面"]])
+        #expect(tabs == ["渠道", "地区", "页面"])
+        #expect(ReportTabs.index(tabs, state: .number(2), local: nil) == 2)
+        #expect(ReportTabs.index(tabs, state: .string("地区"), local: nil) == 1)
+        #expect(ReportTabs.index(tabs, state: .string("nope"), local: .number(2)) == 2)
+        #expect(ReportTabs.index(tabs, state: nil, local: nil) == 0)
+    }
+
+    @Test("markdown splits paragraphs and list items and keeps inline styles")
+    func markdown() {
+        let blocks = ReportMarkdown.blocks(from: "**Direct** 占 86%\n第二行同段\n\n- 无序\n1. 有序\n2) 另一种\n\n普通")
+        #expect(blocks.count == 5)
+        guard case .paragraph(let first) = blocks[0] else {
+            Issue.record("the first block is not a paragraph")
+            return
+        }
+        #expect(String(first.characters) == "Direct 占 86% 第二行同段")
+        #expect(first.runs.contains { $0.inlinePresentationIntent?.contains(.stronglyEmphasized) == true })
+        #expect(blocks[1] == .item(marker: "•", text: ReportMarkdown.inline("无序")))
+        #expect(blocks[2] == .item(marker: "1.", text: ReportMarkdown.inline("有序")))
+        #expect(blocks[3] == .item(marker: "2)", text: ReportMarkdown.inline("另一种")))
+        #expect(blocks[4] == .paragraph(ReportMarkdown.inline("普通")))
+        #expect(ReportMarkdown.blocks(from: "").isEmpty)
+    }
+
+    @Test("a metric's sparkline needs two points")
+    func sparkline() {
+        #expect(ReportMetric.sparkline(["sparkline": [["x": "Mon", "y": 1]]]) == nil)
+        #expect(ReportMetric.sparkline([:]) == nil)
+        let points = ReportMetric.sparkline(["sparkline": [["x": "Mon", "y": 1], ["x": "Tue", "y": 2]]])
+        #expect(points?.map(\.value) == [1, 2])
+    }
 }

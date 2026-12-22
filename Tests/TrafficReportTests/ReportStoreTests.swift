@@ -51,7 +51,7 @@ struct ReportStoreTests {
         let appended = try #require(store.report(id: report.id))
         #expect(appended.text == ReportSamples.weeklyStream)
         #expect(appended.isComplete == false)
-        #expect(ReportDocument.elementCount(of: appended) == 19)
+        #expect(ReportDocument.elementCount(of: appended) == 22)
         #expect(ReportDocument.elementCount(of: appended) > before)
 
         try store.finish(report.id)

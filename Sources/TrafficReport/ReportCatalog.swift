@@ -48,12 +48,14 @@ public enum ReportCatalog {
         CatalogComponent(name: "Text", description: "A paragraph or a caption.", props: [
             CatalogProperty(name: "text", type: "string", required: true),
             CatalogProperty(name: "variant", type: "string", description: "\"lead\" | \"caption\" | \"muted\" | \"code\""),
+            CatalogProperty(name: "markdown", type: "boolean", description: "Inline **bold**, *italic*, `code`, [links](url); blank lines split paragraphs, \"- \" or \"1. \" start list items"),
         ]),
         CatalogComponent(name: "Metric", description: "One number with a label, e.g. page views this week.", props: [
             CatalogProperty(name: "label", type: "string"),
             CatalogProperty(name: "value", type: "string | number"),
             CatalogProperty(name: "trend", type: "string", description: "\"up\", \"down\" or \"flat\" for an arrow"),
             CatalogProperty(name: "sentiment", type: "string", description: "good | bad | neutral colors the arrow and detail; default good for up, bad for down"),
+            CatalogProperty(name: "sparkline", type: data, description: "A small trend line under the number, 7–30 {x, y} rows"),
             CatalogProperty(name: "detail", type: "string", description: "One line under the value, about 40 characters, e.g. \"−12% vs. last week\""),
             CatalogProperty(name: "icon", type: "string", description: icon),
             CatalogProperty(name: "tint", type: "string", description: tint),
@@ -140,6 +142,20 @@ public enum ReportCatalog {
             CatalogProperty(name: "label", type: "string"),
             CatalogProperty(name: "description", type: "string"),
             CatalogProperty(name: "checked", type: "boolean"),
+        ]),
+        CatalogComponent(name: "Segmented", description: "Mutually exclusive options; bind value with $bindState and switch sections through visible.", props: [
+            CatalogProperty(name: "options", type: "array", required: true, description: "Strings, or [{label, value}]"),
+            CatalogProperty(name: "value", type: "string | number", description: "The chosen option; {\"$bindState\": \"/range\"} to store it in state"),
+            CatalogProperty(name: "label", type: "string", description: "A caption before the control"),
+        ]),
+        CatalogComponent(name: "Tabs", description: "A tab row; one child element per tab, the selected one shows.", props: [
+            CatalogProperty(name: "tabs", type: "array", required: true, description: "Tab labels, in the order of the children"),
+            CatalogProperty(name: "value", type: "string | number", description: "The selected tab's label; {\"$bindState\": \"/tab\"} to store it in state"),
+        ]),
+        CatalogComponent(name: "Collapsible", description: "A title that folds or reveals its children; open by default false.", props: [
+            CatalogProperty(name: "title", type: "string", required: true),
+            CatalogProperty(name: "description", type: "string"),
+            CatalogProperty(name: "open", type: "boolean", description: "Shown at first; default false"),
         ]),
         // Aliases the renderer accepts.
         CatalogComponent(name: "Divider", description: "Alias of Separator."),

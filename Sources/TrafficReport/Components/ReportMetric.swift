@@ -1,12 +1,13 @@
+import Charts
 import JSONRenderCore
 import SwiftUI
 
-/// `Metric`: a label, a big number and its change. The detail line wraps to
-/// two lines instead of ending in an ellipsis, since "vs. last period" is
-/// the point of the card. `trend` sets the arrow's direction and
-/// `sentiment` its color, so a falling bounce rate can be green. Fills the
-/// height a grid row offers so the cards of a row stay level, and draws as
-/// a card everywhere.
+/// `Metric`: a label, a big number and its change, with an optional
+/// `sparkline` of `{x, y}` rows under them. The detail line wraps to two
+/// lines instead of ending in an ellipsis, since "vs. last period" is the
+/// point of the card. `trend` sets the arrow's direction and `sentiment` its
+/// color, so a falling bounce rate can be green. Fills the height a grid row
+/// offers so the cards of a row stay level, and draws as a card everywhere.
 struct ReportMetric: View {
     let props: [String: JSONValue]
     @Environment(\.jsonRenderTextScale) private var textScale
@@ -58,6 +59,10 @@ struct ReportMetric: View {
                 .reportFont(size: 11, weight: .medium)
                 .foregroundStyle(Self.sentimentColor(sentiment, trend: trend))
             }
+            if let sparkline = Self.sparkline(props) {
+                ReportSparkline(points: sparkline, tint: tint)
+                    .padding(.top, 2)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .modifier(ReportCardSurface())
@@ -86,6 +91,47 @@ struct ReportMetric: View {
             default: return .secondary
             }
         }
+    }
+
+    /// The `sparkline` rows as points, when there are at least two.
+    static func sparkline(_ props: [String: JSONValue]) -> [ReportChart.Point]? {
+        guard let data = props["sparkline"] else { return nil }
+        let points = ReportChart.points(["data": data])
+        return points.count >= 2 ? points : nil
+    }
+}
+
+/// The small line under a Metric: the recent shape of the number, without
+/// axes or labels, in the card's tint.
+struct ReportSparkline: View {
+    let points: [ReportChart.Point]
+    let tint: Color
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Chart(points) { point in
+            AreaMark(x: .value("Index", point.id), y: .value("Value", point.value))
+                .interpolationMethod(.catmullRom)
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: colorScheme == .dark
+                            ? [tint.opacity(0.45), tint.opacity(0.05)]
+                            : [tint.opacity(0.3), tint.opacity(0.03)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            LineMark(x: .value("Index", point.id), y: .value("Value", point.value))
+                .interpolationMethod(.catmullRom)
+                .foregroundStyle(tint)
+                .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+        }
+        .chartXAxis(.hidden)
+        .chartYAxis(.hidden)
+        .chartPlotStyle { $0.padding(.vertical, 2) }
+        .frame(height: 28)
+        .padding(.leading, -4)
+        .accessibilityHidden(true)
     }
 }
 

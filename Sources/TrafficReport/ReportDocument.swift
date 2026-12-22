@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import JSONRenderCore
 
@@ -85,7 +86,47 @@ public enum ReportDocument {
                 elementKey: issue.elementKey
             )
         }
+        issues += contentIssues(for: spec)
         return issues
+    }
+
+    /// Warnings about content the window cannot show as written: an SF Symbol
+    /// name that does not exist, or a label, detail or subtitle well past
+    /// what its lines show. Literal values only; an expression is whatever it
+    /// resolves to at render time.
+    static func contentIssues(for spec: Spec) -> [ReportIssue] {
+        var issues: [ReportIssue] = []
+        for key in spec.elements.keys.sorted() {
+            guard let element = spec.elements[key] else { continue }
+            if let icon = element.props["icon"]?.stringValue, !icon.isEmpty, !symbolExists(icon) {
+                issues.append(ReportIssue(
+                    severity: .warning,
+                    code: "unknown_symbol",
+                    message: "Element \"\(key)\": \"\(icon)\" is not an SF Symbol name; the icon renders blank.",
+                    elementKey: key
+                ))
+            }
+            let limits: [String: Int]
+            switch element.type {
+            case "Metric": limits = ["label": 24, "detail": 70]
+            case "ListItem": limits = ["title": 60, "subtitle": 120]
+            default: limits = [:]
+            }
+            for prop in limits.keys.sorted() {
+                guard let limit = limits[prop], let text = element.props[prop]?.stringValue, text.count > limit else { continue }
+                issues.append(ReportIssue(
+                    severity: .warning,
+                    code: "text_too_long",
+                    message: "Element \"\(key)\": \(prop)\" is \(text.count) characters; about \(limit) show. Shorten it, or move the explanation into a Text.",
+                    elementKey: key
+                ))
+            }
+        }
+        return issues
+    }
+
+    static func symbolExists(_ name: String) -> Bool {
+        NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil
     }
 
     /// Everything wrong with a report's document, or nil while it is still

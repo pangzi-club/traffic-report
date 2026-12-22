@@ -10,24 +10,44 @@ struct ReportText: View {
     var body: some View {
         let text = props.string("text") ?? ""
         Group {
-            switch props.string("variant") {
-            case "lead":
-                Text(text).reportFont(size: 14).lineSpacing(4)
-            case "caption":
-                Text(text).reportFont(size: 11).lineSpacing(2).foregroundStyle(.secondary)
-            case "muted":
-                Text(text).reportFont(size: 12).lineSpacing(2).foregroundStyle(.secondary)
-            case "code":
-                Text(text)
-                    .reportFont(size: 12, design: .monospaced)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(ReportTheme.well, in: RoundedRectangle(cornerRadius: 5))
-            default:
-                Text(text).reportFont(size: 13).lineSpacing(3)
+            if props.bool("markdown") == true {
+                ReportMarkdownView(blocks: ReportMarkdown.blocks(from: text), size: Self.size(props), color: Self.color(props))
+            } else {
+                switch props.string("variant") {
+                case "lead":
+                    Text(text).reportFont(size: 14).lineSpacing(4)
+                case "caption":
+                    Text(text).reportFont(size: 11).lineSpacing(2).foregroundStyle(.secondary)
+                case "muted":
+                    Text(text).reportFont(size: 12).lineSpacing(2).foregroundStyle(.secondary)
+                case "code":
+                    Text(text)
+                        .reportFont(size: 12, design: .monospaced)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(ReportTheme.well, in: RoundedRectangle(cornerRadius: 5))
+                default:
+                    Text(text).reportFont(size: 13).lineSpacing(3)
+                }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private static func size(_ props: [String: JSONValue]) -> CGFloat {
+        switch props.string("variant") {
+        case "lead": return 14
+        case "caption": return 11
+        case "muted": return 12
+        default: return 13
+        }
+    }
+
+    private static func color(_ props: [String: JSONValue]) -> Color {
+        switch props.string("variant") {
+        case "caption", "muted": return .secondary
+        default: return .primary
+        }
     }
 }
 
