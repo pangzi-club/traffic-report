@@ -1,4 +1,5 @@
 import Foundation
+import JSONRenderCore
 import MSP
 import Testing
 @testable import TrafficReport
@@ -100,6 +101,39 @@ struct AgentRequestHandlerTests {
         #expect(FileManager.default.fileExists(atPath: out.path))
 
         #expect(failureReason(await harness.handler.handle(.init(method: .preview, report: "nope"))) == "unknown-report")
+    }
+
+    @Test("export prints a spec as pushed and a stream as the spec it has built")
+    func export() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let harness = Harness(directory: directory)
+        let spec = try harness.store.add(title: "Weekly", site: "example.com", text: ReportSamples.weekly)
+        let stream = try harness.store.add(title: "Deep-dive", site: nil, text: ReportSamples.weeklyStream)
+
+        let first = try decode(
+            AgentCommands.ExportReply.self,
+            await harness.handler.handle(.init(method: .export, report: "Weekly"))
+        )
+        #expect(first.ok && first.id == spec.id.uuidString && first.title == "Weekly" && first.site == "example.com")
+        #expect(first.format == "spec" && first.elements == ReportDocument.elementCount(of: spec))
+        #expect(first.text == ReportSamples.weekly)
+
+        let second = try decode(
+            AgentCommands.ExportReply.self,
+            await harness.handler.handle(.init(method: .export, report: stream.id.uuidString))
+        )
+        #expect(second.format == "stream" && second.site == nil)
+        #expect(second.elements == ReportDocument.elementCount(of: spec))
+        #expect(second.text.hasPrefix("{\n  \"elements\" : {"))
+        let json = try #require(JSONValue.decode(second.text))
+        #expect(json.objectValue?["root"]?.stringValue == "main")
+        #expect(json.objectValue?["elements"]?.objectValue?.count == ReportDocument.elementCount(of: spec))
+        let rebuilt = try ReportDocument.compile(second.text, format: .spec)
+        let streamed = try ReportDocument.compile(ReportSamples.weeklyStream, format: .stream)
+        #expect(rebuilt.spec == streamed.spec)
+
+        #expect(failureReason(await harness.handler.handle(.init(method: .export, report: "nope"))) == "unknown-report")
     }
 
     @Test("ping carries the app and protocol versions and this pid")

@@ -18,7 +18,7 @@ struct CommandLineInterfaceTests {
 
     @Test func commandTable() {
         let names = cli.commands.map(\.name)
-        for name in ["help", "skill", "version", "doctor", "list", "snapshot", "catalog", "push", "append", "finish", "open", "remove", "theme", "show", "preview"] {
+        for name in ["help", "skill", "version", "doctor", "list", "snapshot", "catalog", "push", "append", "finish", "open", "remove", "theme", "show", "export", "preview"] {
             #expect(names.contains(name), "missing command \(name)")
         }
         #expect(command("push").risk == .local)
@@ -30,6 +30,7 @@ struct CommandLineInterfaceTests {
         #expect(command("list").risk == .read)
         #expect(command("catalog").risk == .read)
         #expect(command("preview").risk == .read)
+        #expect(command("export").risk == .read)
         #expect(Set(command("preview").options.map(\.name)) == ["out", "width", "appearance"])
         #expect(Set(command("push").options.map(\.name)) == ["site", "report"])
     }

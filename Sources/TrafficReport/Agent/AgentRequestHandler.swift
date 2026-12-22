@@ -84,8 +84,30 @@ public struct AgentRequestHandler {
             return .encoded(AgentCommands.Result(ok: true, detail: "shown", id: nil, title: nil))
         case .theme:
             return setTheme(request.params.theme)
+        case .export:
+            return export(request.params)
         case .preview:
             return preview(request.params)
+        }
+    }
+
+    /// The report as one spec document: what `export` prints. A spec comes
+    /// back exactly as pushed; a stream as the spec its patches have built.
+    func export(_ params: AgentParams) -> Result<Data, AgentFailure> {
+        resolved(params.report).flatMap { report in
+            do {
+                return .encoded(AgentCommands.ExportReply(
+                    ok: true,
+                    id: report.id.uuidString,
+                    title: report.title,
+                    site: report.site,
+                    format: report.format.rawValue,
+                    elements: ReportDocument.elementCount(of: report),
+                    text: try ReportDocument.document(of: report)
+                ))
+            } catch {
+                return .failure(.invalidDocument.with(detail: "\(error)"))
+            }
         }
     }
 

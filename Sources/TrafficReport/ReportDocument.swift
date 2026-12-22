@@ -149,6 +149,18 @@ public enum ReportDocument {
         spec(for: report).elements.count
     }
 
+    /// The report as one spec document, what `export` prints: a spec as it
+    /// was pushed, a stream as the spec its patches have built so far,
+    /// pretty-printed with sorted keys. Either is a document `push` accepts.
+    public static func document(of report: Report) throws -> String {
+        guard report.format == .stream else { return report.text }
+        let compiler = SpecStreamCompiler()
+        compiler.push(report.text)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        return String(decoding: try encoder.encode(compiler.getResult()), as: UTF8.self)
+    }
+
     /// The report's section headings in reading order, for the outline row
     /// that jumps to them. Level `h2`, the default, names a section; an `h1`
     /// repeats the title the window shows and an `h3` sits inside one.

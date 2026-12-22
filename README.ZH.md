@@ -29,7 +29,7 @@
 - **原生渲染**：spec 用 json-render 的原生目录渲染（Card、Stack、Row、Column、Grid、Heading、Text、Metric、Badge、Alert、List、ListItem、Progress、BarChart、LineChart、Image、Button、Switch、Separator）。流式到达的新元素会淡入。
 - **本地状态**：`$bindState` 开关、`visible` 条件、对 state 数组的 `repeat` 都能在报告里用。
 - **校验**：每次推送都跑结构检查和组件词汇表；标题栏显示问题数，点开能看每条问题对应的元素。
-- **Agent CLI + 内置 skill**：同一个二进制就是 `trafficreportctl`——catalog、push、append、finish、list、snapshot、open、remove、theme、show——通过本地 Unix socket 驱动正在运行的应用。`traffic-report` skill 随包附带，在「设置 › Agent」里一键装到 `~/.agents/skills`，内容只是让 agent 去跑 `trafficreportctl skill`，而那份指南由命令表和词汇表生成。
+- **Agent CLI + 内置 skill**：同一个二进制就是 `trafficreportctl`——catalog、push、append、finish、list、snapshot、export、preview、open、remove、theme、show——通过本地 Unix socket 驱动正在运行的应用。`traffic-report` skill 随包附带，在「设置 › Agent」里一键装到 `~/.agents/skills`，内容只是让 agent 去跑 `trafficreportctl skill`，而那份指南由命令表和词汇表生成。
 - **持久化**：每份报告是 `Application Support/TrafficReport/Reports` 下的一个 JSON 文件；窗口位置由系统恢复。
 - **设置窗口**：左侧分类栏（通用 / Agent）——主题和语言选择，以及内置 skill 的一键安装 / 移除。
 - **本地化**：英文和简体中文，默认跟随系统，可在设置里覆盖（重启生效）。
@@ -78,6 +78,8 @@ trafficreportctl append <id> chunk.jsonl    # 继续推流；新元素立刻出�
 trafficreportctl finish <id>                # 结束推流并拿到问题列表
 trafficreportctl list                       # id<TAB>标题<TAB>站点<TAB>格式<TAB>状态
 trafficreportctl snapshot                   # 选中的报告、主题、语言、全部报告（--json）
+trafficreportctl export <id>                 # 把文档作为一个 spec JSON 打出来，回读你推过的内容（--json）
+trafficreportctl preview <id>                # 离屏渲染成 PNG 并打印路径，用来检查排版
 trafficreportctl open <id>                  # 在应用里选中它，但不抢焦点
 trafficreportctl remove <id>
 trafficreportctl theme dark                 # system | light | dark

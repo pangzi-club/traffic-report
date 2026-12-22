@@ -211,5 +211,29 @@ public enum AgentCommands {
             self.title = title
         }
     }
+
+    /// Reply to `export`: the report as one spec document. `text` is a spec
+    /// exactly as pushed; a stream prints as the spec its patches have
+    /// built so far.
+    public struct ExportReply: Codable, Equatable {
+        public let ok: Bool
+        public let id: String
+        public let title: String
+        public let site: String?
+        /// `spec` or `stream`: the format the report is stored in.
+        public let format: String
+        public let elements: Int
+        public let text: String
+
+        public init(ok: Bool, id: String, title: String, site: String?, format: String, elements: Int, text: String) {
+            self.ok = ok
+            self.id = id
+            self.title = title
+            self.site = site
+            self.format = format
+            self.elements = elements
+            self.text = text
+        }
+    }
 }
 

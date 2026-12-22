@@ -97,6 +97,12 @@ public enum AgentCLI {
             run: preview
         ),
         CLI.Command(
+            name: "export", usage: "export <report> [--json]",
+            summary: "Print the report's document as one spec JSON object: read back what was pushed, or edit a spec and push it again with --report; a stream prints as the spec its patches have built so far. Read this for content; the preview PNG is for layout.",
+            risk: .read, positionals: 1...1,
+            run: export
+        ),
+        CLI.Command(
             name: "show", usage: "show [--json]",
             summary: "Bring the main window to the front.",
             risk: .local, positionals: 0...0,
@@ -109,7 +115,7 @@ public enum AgentCLI {
         sections: [
             .init(
                 title: "Workflow",
-                body: "1. Look at the site's traffic with your own tools: an analytics API, logs or an export. Aggregate before writing: a report carries numbers and findings, not events.\n2. {cli} catalog lists the components and props you may use.\n3. Write the report to a file: one JSON spec object, or a JSONL patch stream (one {\"op\", \"path\", \"value\"} object per line, parents before children). Lead with the finding: a Heading, a Text summary, a Row of Metric values for the KPIs, then charts, lists and an Alert for anything that needs action. Put interactive toggles in state and show or hide sections with visible. Keep a report under a few hundred KB.\n4. {cli} push \"Weekly traffic\" report.json --site example.com. The reply lists issues: unknown components, missing children, missing required props. Fix them and push again with --report <id> to replace the same report in place.\n5. {cli} preview <report> renders the report to a PNG and prints the path: open the picture and check the layout — the x axis, the table columns, where text wraps — before you call it done. {cli} open <report> selects it in the window without stealing focus; {cli} show brings the window forward.\n6. Several reports live side by side: push one per question (a weekly summary, a deep-dive on one page), each with its own title and site."
+                body: "1. Look at the site's traffic with your own tools: an analytics API, logs or an export. Aggregate before writing: a report carries numbers and findings, not events.\n2. {cli} catalog lists the components and props you may use.\n3. Write the report to a file: one JSON spec object, or a JSONL patch stream (one {\"op\", \"path\", \"value\"} object per line, parents before children). Lead with the finding: a Heading, a Text summary, a Row of Metric values for the KPIs, then charts, lists and an Alert for anything that needs action. Put interactive toggles in state and show or hide sections with visible. Keep a report under a few hundred KB.\n4. {cli} push \"Weekly traffic\" report.json --site example.com. The reply lists issues: unknown components, missing children, missing required props. Fix them and push again with --report <id> to replace the same report in place.\n5. {cli} export <report> prints the document as JSON when you need to read back what you pushed (a stream as the spec it has built so far): read that for the content, and the PNG only for the layout. {cli} preview <report> renders the report to a PNG and prints the path: open the picture and check the layout — the x axis, the table columns, where text wraps — before you call it done. {cli} open <report> selects it in the window without stealing focus; {cli} show brings the window forward.\n6. Several reports live side by side: push one per question (a weekly summary, a deep-dive on one page), each with its own title and site."
             ),
             .init(
                 title: "Streaming a report",
@@ -404,6 +410,18 @@ private func preview(_ invocation: AgentCLI.Invocation) -> Never {
     }
     print(reply.path)
     print("  \"\(reply.title)\", \(reply.width)×\(reply.height) px")
+    exit(0)
+}
+
+private func export(_ invocation: AgentCLI.Invocation) -> Never {
+    let cli = AgentCLI.shared
+    let query = AgentCLI.reportQuery(invocation, command: "export")
+    let data = cli.call(AgentRequest(method: .export, report: query))
+    if invocation.json {
+        cli.printJSON(data)
+        exit(0)
+    }
+    print(cli.decode(AgentCommands.ExportReply.self, data).text)
     exit(0)
 }
 

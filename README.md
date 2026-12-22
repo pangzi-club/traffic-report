@@ -45,7 +45,8 @@ the report build up element by element.
 - **Validation**: structural checks and the component vocabulary run on every
   push; the header shows the count and lists each issue with its element.
 - **Agent CLI + bundled skill**: the same binary answers `trafficreportctl` —
-  catalog, push, append, finish, list, snapshot, open, remove, theme, show —
+  catalog, push, append, finish, list, snapshot, export, preview, open, remove,
+  theme, show —
   by driving the running app over a local Unix socket. The `traffic-report`
   skill ships inside the bundle, installs from Settings › Agent into
   `~/.agents/skills`, and defers to `trafficreportctl skill`, a guide
@@ -112,6 +113,8 @@ trafficreportctl append <id> chunk.jsonl    # more of the stream; new elements a
 trafficreportctl finish <id>                # close the stream and get its issues
 trafficreportctl list                       # reports as id<TAB>title<TAB>site<TAB>format<TAB>status
 trafficreportctl snapshot                   # selected report, theme, language, every report (--json)
+trafficreportctl export <id>                 # the document as one spec JSON: read back what you pushed (--json)
+trafficreportctl preview <id>                # render it to a PNG and print the path, to check the layout
 trafficreportctl open <id>                  # select it in the app without pulling focus
 trafficreportctl remove <id>
 trafficreportctl theme dark                 # system | light | dark

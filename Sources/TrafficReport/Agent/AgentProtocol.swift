@@ -38,14 +38,14 @@ public extension AgentFailure {
 /// the guide a model reads and the wire it drives cannot disagree; `ping` is
 /// the one method without a command (`doctor` uses it as the probe).
 public enum AgentMethod: String, RPCMethod {
-    case ping, snapshot, reports, catalog, push, append, finish, open, remove, show, theme, preview
+    case ping, snapshot, reports, catalog, push, append, finish, open, remove, show, theme, export, preview
 }
 
 /// A method's parameters. Flat, every field optional, so a method reads only
 /// what it needs and older peers decode newer requests unchanged.
 public struct AgentParams: RPCParams {
     /// Report id or unique title: `append`, `finish`, `open`, `remove`,
-    /// and `push` with a target to replace.
+    /// `export`, `preview`, and `push` with a target to replace.
     public var report: String?
     /// For `push`: the report title.
     public var title: String?

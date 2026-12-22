@@ -37,7 +37,9 @@ renders it natively; it never runs code from the document. The loop is:
 3. `trafficreportctl push "Weekly traffic" report.json --site example.com` —
    the reply lists issues; fix them and push again with `--report <id>`.
 4. `trafficreportctl open <id>` to show it in the window; `show` to raise
-   the window when the person asks for it.
+   the window when the person asks for it. To read a report back,
+   `trafficreportctl export <id>` prints its document as JSON; `preview <id>`
+   renders a PNG to check the layout.
 
 To stream a report so the person watches it build: push the first lines of a
 JSONL stream, `append` further chunks as you produce them, then `finish`.
