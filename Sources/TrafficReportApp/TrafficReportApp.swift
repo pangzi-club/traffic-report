@@ -112,6 +112,9 @@ struct TrafficReportApp: App {
         handler.currentTheme = { settings.theme }
         handler.setTheme = { settings.theme = $0 }
         handler.currentLanguage = { settings.language }
+        handler.previewDirectory = {
+            store.directory.deletingLastPathComponent().appendingPathComponent("Previews", isDirectory: true)
+        }
         return handler
     }
 }

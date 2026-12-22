@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MSP
 
@@ -39,6 +40,12 @@ public struct AgentRequestHandler {
     public var setTheme: (ThemePreference) -> Void = { _ in }
     /// The stored interface language; snapshot reports it without changing it.
     public var currentLanguage: () -> LanguagePreference = { .system }
+    /// Where `preview` writes when the request names no file.
+    public var previewDirectory: () -> URL = { FileManager.default.temporaryDirectory }
+    /// Renders a report to PNG for `preview`.
+    public var renderPreview: @MainActor (_ report: Report, _ width: CGFloat, _ dark: Bool?) throws -> Data = { report, width, dark in
+        try ReportPreview.png(for: report, width: width, dark: dark)
+    }
 
     public init() {}
 
@@ -77,6 +84,37 @@ public struct AgentRequestHandler {
             return .encoded(AgentCommands.Result(ok: true, detail: "shown", id: nil, title: nil))
         case .theme:
             return setTheme(request.params.theme)
+        case .preview:
+            return preview(request.params)
+        }
+    }
+
+    /// Renders the report to PNG: the request's `out` file, or a file named
+    /// after the report in the Previews folder, overwritten each time so the
+    /// path an agent learns stays valid.
+    func preview(_ params: AgentParams) -> Result<Data, AgentFailure> {
+        resolved(params.report).flatMap { report in
+            let width = CGFloat((params.width ?? 860).clampedFinite(to: 320...2400, fallback: 860))
+            do {
+                let data = try renderPreview(report, width, params.dark)
+                let url = params.out.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
+                    ?? previewDirectory().appendingPathComponent("\(report.id.uuidString).png")
+                try FileManager.default.createDirectory(
+                    at: url.deletingLastPathComponent(), withIntermediateDirectories: true
+                )
+                try data.write(to: url, options: .atomic)
+                let bitmap = NSBitmapImageRep(data: data)
+                return .encoded(AgentCommands.PreviewReply(
+                    ok: true,
+                    path: url.path,
+                    width: bitmap?.pixelsWide ?? 0,
+                    height: bitmap?.pixelsHigh ?? 0,
+                    id: report.id.uuidString,
+                    title: report.title
+                ))
+            } catch {
+                return .failure(.internalError.with(detail: "could not render the preview: \(error)"))
+            }
         }
     }
 

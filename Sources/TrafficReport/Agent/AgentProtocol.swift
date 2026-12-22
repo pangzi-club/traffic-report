@@ -38,7 +38,7 @@ public extension AgentFailure {
 /// the guide a model reads and the wire it drives cannot disagree; `ping` is
 /// the one method without a command (`doctor` uses it as the probe).
 public enum AgentMethod: String, RPCMethod {
-    case ping, snapshot, reports, catalog, push, append, finish, open, remove, show, theme
+    case ping, snapshot, reports, catalog, push, append, finish, open, remove, show, theme, preview
 }
 
 /// A method's parameters. Flat, every field optional, so a method reads only
@@ -55,15 +55,26 @@ public struct AgentParams: RPCParams {
     public var text: String?
     /// For `theme`: `system`, `light` or `dark`.
     public var theme: String?
+    /// For `preview`: the page width in points, 860 by default.
+    public var width: Double?
+    /// For `preview`: where to write the PNG; a per-report file in the
+    /// app's Previews folder by default.
+    public var out: String?
+    /// For `preview`: force the dark or light appearance; the system's by
+    /// default.
+    public var dark: Bool?
 
     public init() {}
 
-    public init(report: String? = nil, title: String? = nil, site: String? = nil, text: String? = nil, theme: String? = nil) {
+    public init(report: String? = nil, title: String? = nil, site: String? = nil, text: String? = nil, theme: String? = nil, width: Double? = nil, out: String? = nil, dark: Bool? = nil) {
         self.report = report
         self.title = title
         self.site = site
         self.text = text
         self.theme = theme
+        self.width = width
+        self.out = out
+        self.dark = dark
     }
 }
 
@@ -73,8 +84,8 @@ public typealias AgentRequest = RPCRequest<AgentMethod, AgentParams>
 public typealias AgentServer = MSP.AgentSocketServer<AgentRequest>
 
 public extension AgentRequest {
-    init(method: AgentMethod, report: String? = nil, title: String? = nil, site: String? = nil, text: String? = nil, theme: String? = nil) {
-        self.init(method: method, params: AgentParams(report: report, title: title, site: site, text: text, theme: theme))
+    init(method: AgentMethod, report: String? = nil, title: String? = nil, site: String? = nil, text: String? = nil, theme: String? = nil, width: Double? = nil, out: String? = nil, dark: Bool? = nil) {
+        self.init(method: method, params: AgentParams(report: report, title: title, site: site, text: text, theme: theme, width: width, out: out, dark: dark))
     }
 }
 

@@ -66,6 +66,42 @@ struct AgentRequestHandlerTests {
 
     // MARK: Basics
 
+    @Test("preview renders a report to PNG in the Previews folder, or the file asked for")
+    func preview() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let harness = Harness(directory: directory)
+        let added = try harness.store.add(title: "Weekly", site: "example.com", text: ReportSamples.weekly)
+        let previews = directory.appendingPathComponent("Previews", isDirectory: true)
+        harness.handler.previewDirectory = { previews }
+        var rendered: [(UUID, CGFloat, Bool?)] = []
+        harness.handler.renderPreview = { report, width, dark in
+            rendered.append((report.id, width, dark))
+            return Data([0x89, 0x50, 0x4E, 0x47])
+        }
+
+        let reply = try decode(
+            AgentCommands.PreviewReply.self,
+            await harness.handler.handle(.init(method: .preview, report: "Weekly"))
+        )
+        #expect(rendered.count == 1)
+        #expect(rendered[0].0 == added.id && rendered[0].1 == 860 && rendered[0].2 == nil)
+        #expect(reply.path == previews.appendingPathComponent("\(added.id.uuidString).png").path)
+        #expect(reply.id == added.id.uuidString && reply.title == "Weekly" && reply.ok)
+        #expect(FileManager.default.fileExists(atPath: reply.path))
+
+        let out = directory.appendingPathComponent("elsewhere/weekly.png")
+        let second = try decode(
+            AgentCommands.PreviewReply.self,
+            await harness.handler.handle(.init(method: .preview, report: added.id.uuidString, width: 5000, out: out.path, dark: true))
+        )
+        #expect(second.path == out.path)
+        #expect(rendered[1].1 == 2400 && rendered[1].2 == true)
+        #expect(FileManager.default.fileExists(atPath: out.path))
+
+        #expect(failureReason(await harness.handler.handle(.init(method: .preview, report: "nope"))) == "unknown-report")
+    }
+
     @Test("ping carries the app and protocol versions and this pid")
     func ping() async throws {
         let hello = try decode(AgentCommands.Hello.self, await AgentRequestHandler().handle(.init(method: .ping)))

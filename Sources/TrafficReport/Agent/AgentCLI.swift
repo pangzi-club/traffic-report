@@ -84,6 +84,19 @@ public enum AgentCLI {
             run: theme
         ),
         CLI.Command(
+            name: "preview",
+            usage: "preview <report> [--out <file>] [--width <points>] [--appearance <dark|light>] [--json]",
+            summary: "Render the report to a PNG offscreen and print the file's path; open the picture to check the layout, since the window is not visible to you.",
+            risk: .read,
+            options: [
+                CLI.Option("out", needs: "a file path"),
+                CLI.Option("width", needs: "points, 860 by default"),
+                CLI.Option("appearance", needs: "dark or light"),
+            ],
+            positionals: 1...1,
+            run: preview
+        ),
+        CLI.Command(
             name: "show", usage: "show [--json]",
             summary: "Bring the main window to the front.",
             risk: .local, positionals: 0...0,
@@ -96,7 +109,7 @@ public enum AgentCLI {
         sections: [
             .init(
                 title: "Workflow",
-                body: "1. Look at the site's traffic with your own tools: an analytics API, logs or an export. Aggregate before writing: a report carries numbers and findings, not events.\n2. {cli} catalog lists the components and props you may use.\n3. Write the report to a file: one JSON spec object, or a JSONL patch stream (one {\"op\", \"path\", \"value\"} object per line, parents before children). Lead with the finding: a Heading, a Text summary, a Row of Metric values for the KPIs, then charts, lists and an Alert for anything that needs action. Put interactive toggles in state and show or hide sections with visible. Keep a report under a few hundred KB.\n4. {cli} push \"Weekly traffic\" report.json --site example.com. The reply lists issues: unknown components, missing children, missing required props. Fix them and push again with --report <id> to replace the same report in place.\n5. {cli} open <report> selects it in the window without stealing focus; {cli} show brings the window forward.\n6. Several reports live side by side: push one per question (a weekly summary, a deep-dive on one page), each with its own title and site."
+                body: "1. Look at the site's traffic with your own tools: an analytics API, logs or an export. Aggregate before writing: a report carries numbers and findings, not events.\n2. {cli} catalog lists the components and props you may use.\n3. Write the report to a file: one JSON spec object, or a JSONL patch stream (one {\"op\", \"path\", \"value\"} object per line, parents before children). Lead with the finding: a Heading, a Text summary, a Row of Metric values for the KPIs, then charts, lists and an Alert for anything that needs action. Put interactive toggles in state and show or hide sections with visible. Keep a report under a few hundred KB.\n4. {cli} push \"Weekly traffic\" report.json --site example.com. The reply lists issues: unknown components, missing children, missing required props. Fix them and push again with --report <id> to replace the same report in place.\n5. {cli} preview <report> renders the report to a PNG and prints the path: open the picture and check the layout — the x axis, the table columns, where text wraps — before you call it done. {cli} open <report> selects it in the window without stealing focus; {cli} show brings the window forward.\n6. Several reports live side by side: push one per question (a weekly summary, a deep-dive on one page), each with its own title and site."
             ),
             .init(
                 title: "Streaming a report",
@@ -110,7 +123,7 @@ public enum AgentCLI {
             .init(title: "Element fields and expressions", body: ReportCatalog.elementFields),
             .init(
                 title: "Writing for the window",
-                body: "The window already shows the report title, so do not repeat it as the first Heading: open with the headline finding. Metric.detail and ListItem.subtitle are one line each (roughly 40–60 characters at the window's width); longer text is cut with an ellipsis, so keep them short and put explanations in Text elements. A Grid of 4 Metrics leaves about 190 pt per card: use 2–3 columns when the detail line is long. LineChart and BarChart draw one series; to compare two periods, put two charts in a Row or use a List with the numbers as trailing values. An SF Symbol name that does not exist renders as a blank icon."
+                body: "The window already shows the report title, so do not repeat it as the first Heading: open with the headline finding. Metric.detail wraps to two lines and ListItem.subtitle is one line (roughly 50–60 characters at the window's width); longer text is cut with an ellipsis, so keep them short and put explanations in Text elements. A Grid of 4 Metrics leaves about 190 pt per card: use 2–3 columns when the detail line is long. Metric.trend points the arrow and sentiment colors it, so a bounce rate that fell is trend down with sentiment good. LineChart and BarChart take series to compare periods in one chart; a Table lines up every channel against every metric where a List of subtitles cannot. An SF Symbol name that does not exist renders as a blank icon."
             ),
             .init(
                 title: "Settings",
@@ -362,6 +375,35 @@ private func theme(_ invocation: AgentCLI.Invocation) -> Never {
     }
     let reply = cli.decode(AgentCommands.ThemeReply.self, data)
     print("theme \(reply.theme)")
+    exit(0)
+}
+
+
+private func preview(_ invocation: AgentCLI.Invocation) -> Never {
+    let cli = AgentCLI.shared
+    let query = AgentCLI.reportQuery(invocation, command: "preview")
+    var width: Double?
+    if let raw = invocation.options["width"] {
+        guard let points = Double(raw), points > 0 else {
+            cli.failUsage("--width needs points, e.g. --width 1000")
+        }
+        width = points
+    }
+    var dark: Bool?
+    if let appearance = invocation.options["appearance"] {
+        guard appearance == "dark" || appearance == "light" else {
+            cli.failUsage("--appearance must be dark or light")
+        }
+        dark = appearance == "dark"
+    }
+    let data = cli.call(AgentRequest(method: .preview, report: query, width: width, out: invocation.options["out"], dark: dark))
+    let reply = cli.decode(AgentCommands.PreviewReply.self, data)
+    if invocation.json {
+        cli.printJSON(data)
+        exit(0)
+    }
+    print(reply.path)
+    print("  \"\(reply.title)\", \(reply.width)×\(reply.height) px")
     exit(0)
 }
 

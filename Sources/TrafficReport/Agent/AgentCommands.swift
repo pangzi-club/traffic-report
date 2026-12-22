@@ -192,5 +192,24 @@ public enum AgentCommands {
             self.theme = theme
         }
     }
+
+    /// Reply to `preview`: the PNG of the report and its size in pixels.
+    public struct PreviewReply: Codable, Equatable {
+        public let ok: Bool
+        public let path: String
+        public let width: Int
+        public let height: Int
+        public let id: String
+        public let title: String
+
+        public init(ok: Bool, path: String, width: Int, height: Int, id: String, title: String) {
+            self.ok = ok
+            self.path = path
+            self.width = width
+            self.height = height
+            self.id = id
+            self.title = title
+        }
+    }
 }
 

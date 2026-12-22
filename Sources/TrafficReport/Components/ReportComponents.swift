@@ -23,6 +23,10 @@ public enum ReportComponents {
 
     /// The registry every report renders with.
     public static let registry = NativeCatalog.registry(extraComponents: definitions)
+
+    /// The same components without the appearance animation, for an
+    /// offscreen render that has no `onAppear` to start it.
+    public static let previewRegistry = NativeCatalog.registry(extraComponents: definitions, animatesAppearance: false)
 }
 
 // MARK: - Theme
