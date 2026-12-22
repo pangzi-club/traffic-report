@@ -9,7 +9,7 @@ import Testing
 struct ReportCatalogTests {
     @Test("every component the native registry renders is declared")
     func declaresEveryRenderedComponent() {
-        let rendered = Set(NativeCatalog.registry().components.keys)
+        let rendered = Set(ReportComponents.registry.components.keys)
         let declared = Set(ReportCatalog.catalog.components.keys)
         #expect(rendered.isSubset(of: declared), "Undeclared: \(rendered.subtracting(declared).sorted())")
         #expect(declared.isSubset(of: rendered), "Declared but not rendered: \(declared.subtracting(rendered).sorted())")

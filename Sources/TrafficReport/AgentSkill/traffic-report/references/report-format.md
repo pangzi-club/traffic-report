@@ -113,9 +113,12 @@ the top sources:
   characters); longer text is cut with an ellipsis. Keep them short and put
   explanations in `Text` elements. A `Grid` of 4 `Metric` leaves about
   190 pt per card: prefer 2–3 columns when the detail line is long.
-- `LineChart` and `BarChart` draw one series of `{x, y}` rows. To compare
-  two periods, place two charts in a `Row`, or use a `List` with the
-  numbers as `trailing` values.
+- `LineChart` and `BarChart` draw one series of `{x, y}` rows. The x axis
+  keeps at most `xLabels` labels (default 6; the first and last always stay),
+  so a 30-day trend stays readable without shortening the dates. `unit` is
+  appended to the y-axis numbers and `subtitle` is a caption under the title.
+  To compare two periods, place two charts in a `Row`, or use a `List` with
+  the numbers as `trailing` values.
 - An SF Symbol name that does not exist renders as a blank icon.
 - `Button` actions: `setState`, `pushState`, `removeState`. No network, no
   custom actions, no code from the document runs.
