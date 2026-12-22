@@ -1,5 +1,7 @@
 // Renders AppIcon.iconset from a programmatically drawn macOS-style icon:
-// gradient squircle with a white folder glyph. Run via `swift Scripts/make-icon.swift <output-dir>`.
+// indigo-to-blue gradient squircle with a white traffic chart — translucent
+// bars, a rising line and a highlighted end point. Run via
+// `swift Scripts/make-icon.swift <output-dir>`.
 import AppKit
 
 let outputDir = CommandLine.arguments.count > 1
@@ -8,77 +10,86 @@ let outputDir = CommandLine.arguments.count > 1
 
 let masterSize: CGFloat = 1024
 
+func rgb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat, _ alpha: CGFloat = 1) -> CGColor {
+    NSColor(calibratedRed: red, green: green, blue: blue, alpha: alpha).cgColor
+}
+
+func linearGradient(_ colors: [CGColor]) -> CGGradient {
+    CGGradient(
+        colorsSpace: CGColorSpaceCreateDeviceRGB(),
+        colors: colors as CFArray,
+        locations: [0, 1]
+    )!
+}
+
 func masterIcon() -> NSImage {
-    NSImage(size: NSSize(width: masterSize, height: masterSize), flipped: false) { rect in
+    NSImage(size: NSSize(width: masterSize, height: masterSize), flipped: false) { _ in
         guard let context = NSGraphicsContext.current?.cgContext else { return false }
 
-        // Squircle tile: inset from canvas edges, corner radius ~22.5% of the tile.
+        // Squircle tile: inset from canvas edges, corner radius ~18% of the tile.
         let inset: CGFloat = masterSize * 0.0977
         let tile = CGRect(x: inset, y: inset, width: masterSize - inset * 2, height: masterSize - inset * 2)
-        let tileRadius: CGFloat = tile.width * 0.225
+        let tilePath = NSBezierPath(roundedRect: tile, xRadius: tile.width * 0.18, yRadius: tile.width * 0.18)
 
-        let tilePath = NSBezierPath(roundedRect: tile, xRadius: tileRadius, yRadius: tileRadius)
-
-        // Diagonal gradient fill.
-        let colors = [NSColor(calibratedRed: 0.30, green: 0.52, blue: 1.00, alpha: 1).cgColor,
-                      NSColor(calibratedRed: 0.05, green: 0.72, blue: 0.86, alpha: 1).cgColor] as CFArray
-        let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                                  colors: colors,
-                                  locations: [0, 1])!
+        // Indigo at the top-left into bright blue at the bottom-right.
         context.saveGState()
         tilePath.addClip()
         context.drawLinearGradient(
-            gradient,
+            linearGradient([rgb(0.23, 0.19, 0.62), rgb(0.10, 0.50, 0.96)]),
             start: CGPoint(x: tile.minX, y: tile.maxY),
             end: CGPoint(x: tile.maxX, y: tile.minY),
             options: []
         )
-
         // Soft gloss along the top edge.
-        let gloss = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                               colors: [NSColor.white.withAlphaComponent(0.22).cgColor,
-                                        NSColor.white.withAlphaComponent(0).cgColor] as CFArray,
-                               locations: [0, 1])!
         context.drawLinearGradient(
-            gloss,
+            linearGradient([NSColor.white.withAlphaComponent(0.18).cgColor, NSColor.white.withAlphaComponent(0).cgColor]),
             start: CGPoint(x: 0, y: tile.maxY),
-            end: CGPoint(x: 0, y: tile.midY),
+            end: CGPoint(x: 0, y: tile.maxY - tile.height * 0.45),
             options: []
         )
         context.restoreGState()
 
-        // White folder glyph, centered.
-        let shadow = NSShadow()
-        shadow.shadowColor = NSColor.black.withAlphaComponent(0.18)
-        shadow.shadowBlurRadius = 14
-        shadow.shadowOffset = NSSize(width: 0, height: -8)
-        shadow.set()
+        let left = tile.minX + tile.width * 0.20
+        let right = tile.maxX - tile.width * 0.20
+        let base = tile.minY + tile.height * 0.24
+        let top = tile.minY + tile.height * 0.76
 
-        NSColor.white.setFill()
-        let bodyWidth: CGFloat = tile.width * 0.56
-        let bodyHeight: CGFloat = tile.height * 0.36
-        let bodyX = tile.midX - bodyWidth / 2
-        let bodyY = tile.midY - bodyHeight / 2 - tile.height * 0.02
-        let corner: CGFloat = bodyHeight * 0.16
+        // Translucent bars behind the line: the volume.
+        let barWidth = tile.width * 0.072
+        let barHeights: [CGFloat] = [0.30, 0.46, 0.40, 0.58, 0.50, 0.68]
+        for (index, height) in barHeights.enumerated() {
+            let x = left + CGFloat(index) * (right - left) / CGFloat(barHeights.count - 1) - barWidth / 2
+            let bar = CGRect(x: x, y: base, width: barWidth, height: (top - base) * height)
+            NSColor.white.withAlphaComponent(0.32).setFill()
+            NSBezierPath(roundedRect: bar, xRadius: barWidth * 0.35, yRadius: barWidth * 0.35).fill()
+        }
 
-        // Tab sticking out above the body's top-left.
-        let tabHeight: CGFloat = bodyHeight * 0.22
-        let tabWidth: CGFloat = bodyWidth * 0.42
-        let tabPath = NSBezierPath(roundedRect: CGRect(
-            x: bodyX,
-            y: bodyY + bodyHeight - corner,
-            width: tabWidth,
-            height: tabHeight + corner
-        ), xRadius: corner, yRadius: corner)
-        tabPath.fill()
+        // The line: a rising trend with one dip, thick enough to read at 16 px.
+        func point(_ fx: CGFloat, _ fy: CGFloat) -> CGPoint {
+            CGPoint(x: left + (right - left) * fx, y: base + (top - base) * fy)
+        }
+        let points = [point(0, 0.40), point(0.2, 0.58), point(0.4, 0.66), point(0.6, 0.48), point(0.8, 0.72), point(1, 0.92)]
+        let line = CGMutablePath()
+        line.move(to: points[0])
+        for p in points.dropFirst() { line.addLine(to: p) }
+        context.saveGState()
+        context.addPath(line)
+        context.setStrokeColor(NSColor.white.cgColor)
+        context.setLineWidth(masterSize * 0.058)
+        context.setLineCap(.round)
+        context.setLineJoin(.round)
+        context.strokePath()
+        context.restoreGState()
 
-        let bodyPath = NSBezierPath(roundedRect: CGRect(
-            x: bodyX,
-            y: bodyY,
-            width: bodyWidth,
-            height: bodyHeight
-        ), xRadius: corner, yRadius: corner)
-        bodyPath.fill()
+        // The latest value: a white dot in a ring of deeper blue.
+        let end = points[points.count - 1]
+        let radius = masterSize * 0.040
+        context.saveGState()
+        context.setFillColor(rgb(0.08, 0.36, 0.86))
+        context.fillEllipse(in: CGRect(x: end.x - radius * 1.75, y: end.y - radius * 1.75, width: radius * 3.5, height: radius * 3.5))
+        context.setFillColor(NSColor.white.cgColor)
+        context.fillEllipse(in: CGRect(x: end.x - radius, y: end.y - radius, width: radius * 2, height: radius * 2))
+        context.restoreGState()
 
         return true
     }
@@ -119,3 +130,4 @@ for size in [16, 32, 128, 256, 512] {
     writePNG(icon, px: size * 2, to: iconsetDir.appendingPathComponent("icon_\(size)x\(size)@2x.png"))
 }
 print("iconset written to \(iconsetDir.path)")
+
