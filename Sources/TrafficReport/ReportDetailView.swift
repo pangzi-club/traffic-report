@@ -3,18 +3,20 @@ import JSONRenderCore
 import JSONRenderCatalog
 import JSONRenderSwiftUI
 
-/// One report: a header with the site, the time and any issues, then the spec
-/// rendered with the native catalog. A stream that is still arriving renders
-/// with `loading`, so children that have not come yet are skipped quietly.
+/// One report: a metadata line with the site, the time and any issues, then
+/// the spec rendered with the native catalog, all in one scroll. A stream
+/// that is still arriving renders with `loading`, so children that have not
+/// come yet are skipped quietly.
 public struct ReportDetailView: View {
     @EnvironmentObject private var store: ReportStore
     let reportID: UUID
 
     @State private var showsIssues = false
 
-    /// One registry for every report: the native catalog with appearance
-    /// animation, so an appended chunk fades its new elements in.
-    static let registry = NativeCatalog.registry()
+    /// One registry for every report: the native catalog with the app's
+    /// components on top, and appearance animation, so an appended chunk
+    /// fades its new elements in.
+    static let registry = ReportComponents.registry
 
     public init(reportID: UUID) {
         self.reportID = reportID
@@ -23,22 +25,23 @@ public struct ReportDetailView: View {
     public var body: some View {
         if let report = store.report(id: reportID) {
             let issues = ReportDocument.issues(for: report) ?? []
-            VStack(alignment: .leading, spacing: 0) {
-                header(report, issues: issues)
-                if showsIssues, !issues.isEmpty {
-                    issuesList(issues)
-                }
-                ScrollView {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    header(report, issues: issues)
+                    if showsIssues, !issues.isEmpty {
+                        issuesList(issues)
+                    }
                     JSONRenderView(
                         spec: ReportDocument.spec(for: report),
                         registry: Self.registry,
                         loading: !report.isComplete,
                         animation: .default
                     )
-                    .padding(.horizontal, 28)
-                    .padding(.top, 14).padding(.bottom, 24)
-                    .frame(maxWidth: 860, alignment: .top)
-                    .frame(maxWidth: .infinity, alignment: .top)
+                        .padding(.horizontal, 28)
+                        .padding(.top, 14)
+                        .padding(.bottom, 24)
+                        .frame(maxWidth: 860, alignment: .top)
+                        .frame(maxWidth: .infinity, alignment: .top)
                 }
             }
             .navigationTitle(report.title)
@@ -114,31 +117,28 @@ public struct ReportDetailView: View {
     }
 
     private func issuesList(_ issues: [ReportIssue]) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Image(systemName: issue.severity == .error ? "xmark.circle.fill" : "exclamationmark.triangle.fill")
-                            .font(.system(size: 11))
-                            .foregroundColor(issue.severity == .error ? .red : .orange)
-                        VStack(alignment: .leading, spacing: 1) {
-                            if let key = issue.elementKey {
-                                Text(key)
-                                    .font(.system(size: 10, design: .monospaced))
-                                    .foregroundColor(.secondary)
-                            }
-                            Text(issue.message)
-                                .font(.system(size: 12))
-                                .textSelection(.enabled)
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: issue.severity == .error ? "xmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .font(.system(size: 11))
+                        .foregroundColor(issue.severity == .error ? .red : .orange)
+                    VStack(alignment: .leading, spacing: 1) {
+                        if let key = issue.elementKey {
+                            Text(key)
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundColor(.secondary)
                         }
-                        Spacer(minLength: 0)
+                        Text(issue.message)
+                            .font(.system(size: 12))
+                            .textSelection(.enabled)
                     }
+                    Spacer(minLength: 0)
                 }
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 10)
         }
-        .frame(maxHeight: 200)
         .background(Color.primary.opacity(0.035))
     }
 
