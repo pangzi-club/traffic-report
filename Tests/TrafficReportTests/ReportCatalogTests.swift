@@ -15,10 +15,13 @@ struct ReportCatalogTests {
         #expect(declared.isSubset(of: rendered), "Declared but not rendered: \(declared.subtracting(rendered).sorted())")
     }
 
-    @Test("required props match the built-in catalog where both declare them")
+    @Test("required props match the built-in catalog for components the app renders as is")
     func requiredProps() {
         for (name, component) in BuiltInCatalog.catalog.components {
             guard let declared = ReportCatalog.catalog.components[name] else { continue }
+            // An overridden component defines its own contract: the charts
+            // take `series` in place of the built-in's required `data`.
+            guard ReportComponents.definitions[name] == nil else { continue }
             #expect(
                 Set(declared.props.filter(\.required).map(\.name)) == Set(component.props.filter(\.required).map(\.name)),
                 "\(name) declares different required props"
@@ -32,7 +35,7 @@ struct ReportCatalogTests {
         for component in ReportCatalog.components {
             #expect(text.contains("\(component.name)("))
         }
-        #expect(text.contains("data*: "))
+        #expect(text.contains("Table(columns*: "))
         #expect(text.contains("setState"))
         #expect(!ReportCatalog.elementFields.isEmpty)
     }

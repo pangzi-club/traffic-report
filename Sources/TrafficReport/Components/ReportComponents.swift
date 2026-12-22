@@ -16,6 +16,9 @@ public enum ReportComponents {
         "Text": ComponentDefinition { AnyView(ReportText(props: $0.props)) },
         "Alert": ComponentDefinition { AnyView(ReportAlert(props: $0.props)) },
         "Metric": ComponentDefinition { AnyView(ReportMetric(props: $0.props)) },
+        "ListItem": ComponentDefinition { AnyView(ReportListItem(context: $0)) },
+        "Table": ComponentDefinition { AnyView(ReportTable(props: $0.props)) },
+        "Delta": ComponentDefinition { AnyView(ReportDelta(props: $0.props)) },
     ]
 
     /// The registry every report renders with.

@@ -3,8 +3,12 @@ import JSONRenderCore
 import SwiftUI
 
 /// A bar or line chart over rows of `{x, y}` data, with a readable x axis:
-/// at most `xLabels` labels (first and last included, evenly spaced between),
-/// compact y-axis numbers, and an optional `subtitle` and `unit`.
+/// every label when they fit, otherwise at most `xLabels` (first and last
+/// included, evenly spaced between), compact y-axis numbers, and an optional
+/// `subtitle` and `unit`.
+///
+/// `series` draws several lines or bar groups over the same x: bars sit side
+/// by side, or stack with `mode: "stacked"`, and a legend names them.
 struct ReportChart: View {
     enum Kind { case bar, line }
 
@@ -14,16 +18,27 @@ struct ReportChart: View {
         let value: Double
     }
 
+    /// One named line or bar group over the chart's x.
+    struct Series: Identifiable {
+        let id: Int
+        let name: String
+        let points: [Point]
+        let tint: String?
+    }
+
     let kind: Kind
     let props: [String: JSONValue]
     @Environment(\.colorScheme) private var colorScheme
 
     static let defaultXLabels = 6
 
+    /// The colors series take in turn when they do not name a tint.
+    static let palette: [Color] = [.blue, .orange, .green, .purple, .pink, .teal, .brown, .indigo, .mint, .red]
+
     var body: some View {
         let height = CGFloat(props.number("height") ?? 180)
-        let tint = ReportTheme.tint(props.string("tint"))
-        let points = Self.points(props)
+        let series = Self.series(props)
+        let showsLegend = series.count > 1
 
         VStack(alignment: .leading, spacing: 6) {
             if let title = props.string("title"), !title.isEmpty {
@@ -36,63 +51,68 @@ struct ReportChart: View {
                     .reportFont(size: 11)
                     .foregroundStyle(.secondary)
             }
+            if showsLegend {
+                legend(series)
+            }
             Group {
-                if points.isEmpty {
+                if series.isEmpty {
                     ReportChartPlaceholder()
                 } else {
                     GeometryReader { proxy in
-                        chart(points: points, tint: tint, width: proxy.size.width)
+                        chart(series, width: proxy.size.width)
                     }
                 }
             }
             .frame(height: height)
-            .animation(.easeInOut(duration: 0.3), value: points.isEmpty)
+            .animation(.easeInOut(duration: 0.3), value: series.isEmpty)
         }
     }
 
-    private func chart(points: [Point], tint: Color, width: CGFloat) -> some View {
-        let labels = Set(xLabels(points, width: width))
-        return Chart(points) { point in
-            switch kind {
-            case .bar:
-                BarMark(
-                    x: .value("Label", point.label),
-                    y: .value("Value", point.value),
-                    width: .ratio(points.count <= 4 ? 0.4 : 0.55)
-                )
-                .foregroundStyle(tint.gradient)
-                .cornerRadius(4)
-            case .line:
-                AreaMark(
-                    x: .value("Label", point.label),
-                    y: .value("Value", point.value)
-                )
-                .interpolationMethod(.catmullRom)
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: colorScheme == .dark
-                            ? [tint.opacity(0.42), tint.opacity(0.14), tint.opacity(0)]
-                            : [tint.opacity(0.28), tint.opacity(0.08), tint.opacity(0)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                LineMark(
-                    x: .value("Label", point.label),
-                    y: .value("Value", point.value)
-                )
-                .interpolationMethod(.catmullRom)
-                .foregroundStyle(tint)
-                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+    private func legend(_ series: [Series]) -> some View {
+        HStack(spacing: 14) {
+            ForEach(series) { item in
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(Self.color(item, index: item.id, single: false))
+                        .frame(width: 7, height: 7)
+                    Text(item.name)
+                        .reportFont(size: 11)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
         }
+    }
+
+    // MARK: Chart
+
+    private var stacked: Bool {
+        kind == .bar && props.string("mode") == "stacked"
+    }
+
+    private func chart(_ series: [Series], width: CGFloat) -> some View {
+        let single = series.count == 1
+        let labels = Set(xLabels(series[0].points, width: width))
+        let count = series[0].points.count
+        let unit = props.string("unit")
+        return Chart {
+            ForEach(series) { item in
+                ForEach(item.points) { point in
+                    mark(point, series: item, single: single, count: count)
+                }
+            }
+        }
+        // Series colors follow their order, which is also the order the
+        // categorical scale first sees them.
+        .chartForegroundStyleScale(range: series.map { Self.color($0, index: $0.id, single: false) })
+        .chartLegend(.hidden)
         .chartXAxis {
             // A categorical axis ignores `AxisMarks(values:)`, so the marks
             // stay automatic and only the chosen labels get a value label.
             AxisMarks { value in
                 if let label = value.as(String.self), labels.contains(label) {
                     AxisValueLabel(centered: true) {
-                        Text(Self.axisLabel(label, count: points.count))
+                        Text(Self.axisLabel(label, count: count))
                             .reportFont(size: 10)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
@@ -107,7 +127,7 @@ struct ReportChart: View {
                     .foregroundStyle(Color.primary.opacity(0.12))
                 AxisValueLabel {
                     if let number = value.as(Double.self) {
-                        Text(Self.yLabel(number, unit: props.string("unit")))
+                        Text(Self.yLabel(number, unit: unit))
                             .reportFont(size: 10)
                             .monospacedDigit()
                     }
@@ -115,7 +135,62 @@ struct ReportChart: View {
                 .foregroundStyle(.secondary)
             }
         }
-        .animation(.spring(response: 0.5, dampingFraction: 0.85), value: points.map(\.value))
+        .animation(.spring(response: 0.5, dampingFraction: 0.85), value: series.map { $0.points.map(\.value) })
+    }
+
+    /// One point of one series: a bar, or a line point with the area under a
+    /// single-series line.
+    @ChartContentBuilder
+    private func mark(_ point: Point, series item: Series, single: Bool, count: Int) -> some ChartContent {
+        let color = Self.color(item, index: item.id, single: single)
+        switch kind {
+        case .bar:
+            let width = count <= 4 ? (single ? 0.4 : 0.6) : (single ? 0.55 : 0.7)
+            let bar = BarMark(x: .value("Label", point.label), y: .value("Value", point.value), width: .ratio(width))
+            if single {
+                bar
+                    .foregroundStyle(color.gradient)
+                    .cornerRadius(4)
+            } else if stacked {
+                bar
+                    .foregroundStyle(by: .value("Series", item.name))
+                    .cornerRadius(2)
+            } else {
+                bar
+                    .foregroundStyle(by: .value("Series", item.name))
+                    .position(by: .value("Series", item.name))
+                    .cornerRadius(4)
+            }
+        case .line:
+            if single {
+                AreaMark(x: .value("Label", point.label), y: .value("Value", point.value))
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(areaFill(color))
+                LineMark(x: .value("Label", point.label), y: .value("Value", point.value))
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(color)
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            } else {
+                LineMark(x: .value("Label", point.label), y: .value("Value", point.value))
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(by: .value("Series", item.name))
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            }
+        }
+    }
+
+    private func areaFill(_ tint: Color) -> LinearGradient {
+        LinearGradient(
+            colors: colorScheme == .dark
+                ? [tint.opacity(0.42), tint.opacity(0.14), tint.opacity(0)]
+                : [tint.opacity(0.28), tint.opacity(0.08), tint.opacity(0)],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    static func color(_ series: Series, index: Int, single: Bool) -> Color {
+        ReportTheme.tint(series.tint, fallback: single ? .accentColor : palette[index % palette.count])
     }
 
     private var xLabelLimit: Int {
@@ -183,6 +258,28 @@ struct ReportChart: View {
 
     // MARK: Data
 
+    /// The chart's series: `series` when given, otherwise one from `data`.
+    static func series(_ props: [String: JSONValue]) -> [Series] {
+        let xKey = props["xKey"] ?? "x"
+        let yKey = props["yKey"] ?? "y"
+        if let items = props["series"]?.arrayValue, !items.isEmpty {
+            return items.enumerated().compactMap { index, item in
+                guard let object = item.objectValue,
+                      let data = object["data"], !points(["data": data, "xKey": xKey, "yKey": yKey]).isEmpty
+                else { return nil }
+                return Series(
+                    id: index,
+                    name: object["name"]?.displayString ?? "Series \(index + 1)",
+                    points: points(["data": data, "xKey": xKey, "yKey": yKey]),
+                    tint: object["tint"]?.stringValue
+                )
+            }
+        }
+        let points = points(props)
+        guard !points.isEmpty else { return [] }
+        return [Series(id: 0, name: "", points: points, tint: props.string("tint"))]
+    }
+
     static func points(_ props: [String: JSONValue]) -> [Point] {
         let xKey = props.string("xKey") ?? "x"
         let yKey = props.string("yKey") ?? "y"
@@ -217,5 +314,3 @@ private struct ReportChartPlaceholder: View {
         .padding(.bottom, 18)
     }
 }
-
-

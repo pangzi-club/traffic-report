@@ -11,7 +11,9 @@ public enum ReportCatalog {
     static let gap = "\"none\" | \"xs\" | \"sm\" | \"md\" | \"lg\" | \"xl\" | points"
     static let tint = "blue | green | orange | red | purple | pink | teal | indigo | yellow | brown | gray | mint | cyan"
     static let icon = "SF Symbol name"
-    static let data = "array of {x, y} rows, one series (other keys through xKey/yKey)"
+    static let data = "array of {x, y} rows (other keys through xKey/yKey)"
+    static let series = "array of {name, data: [{x, y}], tint?}: several series over the same x"
+    static let format = "number | percent | compact | text; for numeric cells"
 
     /// The components in the order the vocabulary text lists them: layout,
     /// content, data, then controls.
@@ -50,10 +52,18 @@ public enum ReportCatalog {
         CatalogComponent(name: "Metric", description: "One number with a label, e.g. page views this week.", props: [
             CatalogProperty(name: "label", type: "string"),
             CatalogProperty(name: "value", type: "string | number"),
-            CatalogProperty(name: "trend", type: "string", description: "\"up\" or \"down\" for a colored arrow, or any text"),
+            CatalogProperty(name: "trend", type: "string", description: "\"up\", \"down\" or \"flat\" for an arrow"),
+            CatalogProperty(name: "sentiment", type: "string", description: "good | bad | neutral colors the arrow and detail; default good for up, bad for down"),
             CatalogProperty(name: "detail", type: "string", description: "One line under the value, about 40 characters, e.g. \"−12% vs. last week\""),
             CatalogProperty(name: "icon", type: "string", description: icon),
             CatalogProperty(name: "tint", type: "string", description: tint),
+        ]),
+        CatalogComponent(name: "Delta", description: "A change on its own: an arrow, the value and a label, e.g. \"↓ 60.8% vs. last period\".", props: [
+            CatalogProperty(name: "value", type: "string | number", required: true, description: "A number gets a sign and format; a string shows as written"),
+            CatalogProperty(name: "sentiment", type: "string", description: "good | bad | neutral; default good when up, bad when down"),
+            CatalogProperty(name: "direction", type: "string", description: "up | down | flat; default from the value's sign"),
+            CatalogProperty(name: "label", type: "string", description: "Text after the value, e.g. \"vs. last period\""),
+            CatalogProperty(name: "format", type: format),
         ]),
         CatalogComponent(name: "Badge", description: "A small status label.", props: [
             CatalogProperty(name: "text", type: "string"),
@@ -72,6 +82,7 @@ public enum ReportCatalog {
             CatalogProperty(name: "title", type: "string", required: true),
             CatalogProperty(name: "subtitle", type: "string", description: "One line, about 60 characters; longer text is cut"),
             CatalogProperty(name: "trailing", type: "string", description: "A value on the right, e.g. \"4.2k\""),
+            CatalogProperty(name: "badge", type: "string | object", description: "{text, variant} or text, shown after the title; variant as Badge"),
             CatalogProperty(name: "icon", type: "string", description: icon),
             CatalogProperty(name: "tint", type: "string", description: tint),
         ]),
@@ -82,7 +93,9 @@ public enum ReportCatalog {
             CatalogProperty(name: "tint", type: "string", description: tint),
         ]),
         CatalogComponent(name: "BarChart", description: "Bars over rows of data: top pages, sources, countries.", props: [
-            CatalogProperty(name: "data", type: data, required: true),
+            CatalogProperty(name: "data", type: data, description: "Required unless series is given"),
+            CatalogProperty(name: "series", type: series, description: "Replaces data: bars side by side, or stacked with mode"),
+            CatalogProperty(name: "mode", type: "string", description: "grouped (default) | stacked, with series"),
             CatalogProperty(name: "title", type: "string"),
             CatalogProperty(name: "subtitle", type: "string", description: "A caption under the title, e.g. the date range and unit"),
             CatalogProperty(name: "height", type: "number", description: "points, default 180"),
@@ -93,7 +106,8 @@ public enum ReportCatalog {
             CatalogProperty(name: "yKey", type: "string", description: "default \"y\""),
         ]),
         CatalogComponent(name: "LineChart", description: "A line over rows of data, left to right: the daily trend.", props: [
-            CatalogProperty(name: "data", type: data, required: true),
+            CatalogProperty(name: "data", type: data, description: "Required unless series is given"),
+            CatalogProperty(name: "series", type: series, description: "Replaces data: one line per series, with a legend"),
             CatalogProperty(name: "title", type: "string"),
             CatalogProperty(name: "subtitle", type: "string", description: "A caption under the title, e.g. the date range and unit"),
             CatalogProperty(name: "height", type: "number", description: "points, default 180"),
@@ -102,6 +116,14 @@ public enum ReportCatalog {
             CatalogProperty(name: "unit", type: "string", description: "Appended to y-axis numbers, e.g. \"人\""),
             CatalogProperty(name: "xKey", type: "string", description: "default \"x\""),
             CatalogProperty(name: "yKey", type: "string", description: "default \"y\""),
+        ]),
+        CatalogComponent(name: "Table", description: "Rows and columns that line up: every channel against every metric.", props: [
+            CatalogProperty(name: "columns", type: "array", required: true, description: "[{key, title, align, width, format, decimals, unit}] or key strings"),
+            CatalogProperty(name: "rows", type: "array", required: true, description: "Array of objects keyed by column, or {\"$state\": \"/path\"}"),
+            CatalogProperty(name: "limit", type: "number", description: "Show the first N rows behind a control that reveals the rest"),
+            CatalogProperty(name: "compact", type: "boolean", description: "Tighter rows"),
+            CatalogProperty(name: "moreText", type: "string", description: "The reveal control's text, \"Show all %lld rows\" by default"),
+            CatalogProperty(name: "lessText", type: "string", description: "\"Show fewer\" by default"),
         ]),
         CatalogComponent(name: "Image", description: "A remote image.", props: [
             CatalogProperty(name: "src", type: "string", required: true),

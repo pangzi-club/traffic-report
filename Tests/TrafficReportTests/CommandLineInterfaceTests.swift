@@ -45,7 +45,8 @@ struct CommandLineInterfaceTests {
         }
         // It carries the vocabulary and the format notes, so one read is enough.
         #expect(guide.contains(ReportCatalog.text))
-        #expect(guide.contains("LineChart(data*: "))
+        #expect(guide.contains("LineChart(data: array of {x, y} rows"))
+        #expect(guide.contains("Table(columns*: "))
         #expect(guide.contains("$bindState"))
         #expect(guide.contains("--report <id>"))
     }
@@ -145,7 +146,8 @@ struct CommandLineInterfaceTests {
         let handler = AgentRequestHandler()
         let text = AgentCLI.render(handler.catalogReply)
         #expect(text.hasPrefix("Catalog \"\(ReportCatalog.name)\""))
-        #expect(text.contains("BarChart(data*: array of {x, y} rows"))
+        #expect(text.contains("BarChart(data: array of {x, y} rows"))
+        #expect(text.contains("Table(columns*: "))
         #expect(text.contains("Actions on Button (on.press): pushState, removeState, setState."))
         #expect(text.contains("Every element may also carry:"))
     }
