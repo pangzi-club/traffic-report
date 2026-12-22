@@ -109,6 +109,10 @@ public enum AgentCLI {
             .init(title: "Component vocabulary", body: ReportCatalog.text),
             .init(title: "Element fields and expressions", body: ReportCatalog.elementFields),
             .init(
+                title: "Writing for the window",
+                body: "The window already shows the report title, so do not repeat it as the first Heading: open with the headline finding. Metric.detail and ListItem.subtitle are one line each (roughly 40–60 characters at the window's width); longer text is cut with an ellipsis, so keep them short and put explanations in Text elements. A Grid of 4 Metrics leaves about 190 pt per card: use 2–3 columns when the detail line is long. LineChart and BarChart draw one series; to compare two periods, put two charts in a Row or use a List with the numbers as trailing values. An SF Symbol name that does not exist renders as a blank icon."
+            ),
+            .init(
                 title: "Settings",
                 body: "theme switches system / light / dark immediately and persists. The interface language is reported by snapshot; changing it in the app takes effect on relaunch."
             ),

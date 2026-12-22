@@ -36,7 +36,7 @@ public struct ReportDetailView: View {
                         animation: .default
                     )
                     .padding(.horizontal, 28)
-                    .padding(.vertical, 20)
+                    .padding(.top, 14).padding(.bottom, 24)
                     .frame(maxWidth: 860, alignment: .top)
                     .frame(maxWidth: .infinity, alignment: .top)
                 }
@@ -56,39 +56,35 @@ public struct ReportDetailView: View {
 
     // MARK: Header
 
+    /// One slim line under the toolbar. The window already names the report
+    /// in its title, and a report usually opens with its own heading, so this
+    /// row carries only the metadata and the issue count.
     private func header(_ report: Report, issues: [ReportIssue]) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(report.title)
-                    .font(.system(size: 20, weight: .semibold))
-                    .lineLimit(2)
-                HStack(spacing: 8) {
-                    if let site = report.site {
-                        Text(site)
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundColor(.accentColor)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(Color.accentColor.opacity(0.12)))
-                    }
-                    Text(Self.formatter.string(from: report.updatedAt))
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondary)
-                    if !report.isComplete {
-                        Label {
-                            l10n("Streaming")
-                        } icon: {
-                            Image(systemName: "dot.radiowaves.left.and.right")
-                        }
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.secondary)
-                        .labelStyle(.titleAndIcon)
-                    }
-                    l10n("%lld elements", ReportDocument.elementCount(of: report))
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondary)
-                }
+        HStack(spacing: 8) {
+            if let site = report.site {
+                Text(site)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(.accentColor)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(Color.accentColor.opacity(0.12)))
             }
+            Text(Self.formatter.string(from: report.updatedAt))
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
+            if !report.isComplete {
+                Label {
+                    l10n("Streaming")
+                } icon: {
+                    Image(systemName: "dot.radiowaves.left.and.right")
+                }
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(.secondary)
+                .labelStyle(.titleAndIcon)
+            }
+            l10n("%lld elements", ReportDocument.elementCount(of: report))
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
             Spacer()
             if !issues.isEmpty {
                 Button {
@@ -111,9 +107,10 @@ public struct ReportDetailView: View {
                 .help(l10nString("Show issues"))
             }
         }
+        .frame(height: 22)
         .padding(.horizontal, 28)
-        .padding(.top, 18)
-        .padding(.bottom, 6)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
     }
 
     private func issuesList(_ issues: [ReportIssue]) -> some View {

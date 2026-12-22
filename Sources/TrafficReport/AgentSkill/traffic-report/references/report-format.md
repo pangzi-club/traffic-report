@@ -107,6 +107,16 @@ the top sources:
 
 - Renders with the native catalog; unknown components are skipped and listed
   as issues in the `push` reply.
+- The window shows the report title itself; do not repeat it as the first
+  Heading — open with the headline finding.
+- `Metric.detail` and `ListItem.subtitle` are one line each (about 40–60
+  characters); longer text is cut with an ellipsis. Keep them short and put
+  explanations in `Text` elements. A `Grid` of 4 `Metric` leaves about
+  190 pt per card: prefer 2–3 columns when the detail line is long.
+- `LineChart` and `BarChart` draw one series of `{x, y}` rows. To compare
+  two periods, place two charts in a `Row`, or use a `List` with the
+  numbers as `trailing` values.
+- An SF Symbol name that does not exist renders as a blank icon.
 - `Button` actions: `setState`, `pushState`, `removeState`. No network, no
   custom actions, no code from the document runs.
 - `Image.src` loads a remote URL; prefer none unless the person needs one.

@@ -11,7 +11,7 @@ public enum ReportCatalog {
     static let gap = "\"none\" | \"xs\" | \"sm\" | \"md\" | \"lg\" | \"xl\" | points"
     static let tint = "blue | green | orange | red | purple | pink | teal | indigo | yellow | brown | gray | mint | cyan"
     static let icon = "SF Symbol name"
-    static let data = "array of {x, y} rows (other keys through xKey/yKey)"
+    static let data = "array of {x, y} rows, one series (other keys through xKey/yKey)"
 
     /// The components in the order the vocabulary text lists them: layout,
     /// content, data, then controls.
@@ -51,7 +51,7 @@ public enum ReportCatalog {
             CatalogProperty(name: "label", type: "string"),
             CatalogProperty(name: "value", type: "string | number"),
             CatalogProperty(name: "trend", type: "string", description: "\"up\" or \"down\" for a colored arrow, or any text"),
-            CatalogProperty(name: "detail", type: "string", description: "A line under the value, e.g. \"vs. last week\""),
+            CatalogProperty(name: "detail", type: "string", description: "One line under the value, about 40 characters, e.g. \"−12% vs. last week\""),
             CatalogProperty(name: "icon", type: "string", description: icon),
             CatalogProperty(name: "tint", type: "string", description: tint),
         ]),
@@ -70,7 +70,7 @@ public enum ReportCatalog {
         ]),
         CatalogComponent(name: "ListItem", description: "One row: a title, an optional subtitle and a trailing value.", props: [
             CatalogProperty(name: "title", type: "string", required: true),
-            CatalogProperty(name: "subtitle", type: "string"),
+            CatalogProperty(name: "subtitle", type: "string", description: "One line, about 60 characters; longer text is cut"),
             CatalogProperty(name: "trailing", type: "string", description: "A value on the right, e.g. \"4.2k\""),
             CatalogProperty(name: "icon", type: "string", description: icon),
             CatalogProperty(name: "tint", type: "string", description: tint),
