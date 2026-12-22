@@ -25,23 +25,27 @@ public struct ReportDetailView: View {
     public var body: some View {
         if let report = store.report(id: reportID) {
             let issues = ReportDocument.issues(for: report) ?? []
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header(report, issues: issues)
-                    if showsIssues, !issues.isEmpty {
-                        issuesList(issues)
+            let spec = ReportDocument.spec(for: report)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header(report, issues: issues)
+                        if showsIssues, !issues.isEmpty {
+                            issuesList(issues)
+                        }
+                        outline(ReportDocument.outline(for: spec), proxy: proxy)
+                        JSONRenderView(
+                            spec: spec,
+                            registry: Self.registry,
+                            loading: !report.isComplete,
+                            animation: .default
+                        )
+                            .padding(.horizontal, 28)
+                            .padding(.top, 14)
+                            .padding(.bottom, 24)
+                            .frame(maxWidth: 860, alignment: .top)
+                            .frame(maxWidth: .infinity, alignment: .top)
                     }
-                    JSONRenderView(
-                        spec: ReportDocument.spec(for: report),
-                        registry: Self.registry,
-                        loading: !report.isComplete,
-                        animation: .default
-                    )
-                        .padding(.horizontal, 28)
-                        .padding(.top, 14)
-                        .padding(.bottom, 24)
-                        .frame(maxWidth: 860, alignment: .top)
-                        .frame(maxWidth: .infinity, alignment: .top)
                 }
             }
             .navigationTitle(report.title)
@@ -58,6 +62,40 @@ public struct ReportDetailView: View {
     }
 
     // MARK: Header
+
+    /// The report's sections as a row of anchors: a heading the reader clicks
+    /// scrolls to. Only a report with several sections gets one.
+    @ViewBuilder
+    private func outline(_ items: [ReportOutlineItem], proxy: ScrollViewProxy) -> some View {
+        if items.count >= 2 {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    ForEach(items) { item in
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.3)) {
+                                proxy.scrollTo(item.key, anchor: .top)
+                            }
+                        } label: {
+                            Text(item.text)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(.secondary)
+                                .lineLimit(1)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(
+                                    Color.primary.opacity(0.05),
+                                    in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.vertical, 2)
+                    }
+                }
+            }
+            .padding(.horizontal, 28)
+            .padding(.top, 6)
+        }
+    }
 
     /// One slim line under the toolbar. The window already names the report
     /// in its title, and a report usually opens with its own heading, so this

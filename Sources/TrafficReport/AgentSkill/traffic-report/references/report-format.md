@@ -168,6 +168,11 @@ note:
   sections it selects. `Tabs` puts its children on tabs, one element per
   tab, and `Collapsible` folds a detail section behind its title (`open`
   sets the first state).
+- `Grid.span`, `{"chart": 3}`, lets one child take several columns: a full-width
+  chart over a row of KPIs, or two wide Metric cards to a row. A `Metric`
+  cell stretches to its row; a `Card` keeps its own height, so pair cards of
+  similar length. The window shows the report's `h2` headings as a row of
+  anchors above the report; give sections short, parallel h2 titles.
 - The `push` reply also warns about an `icon` that is not an SF Symbol
   name and a `Metric.detail` or `ListItem.subtitle` far past what its
   lines show; a warning is not a refusal, but fix it before calling the

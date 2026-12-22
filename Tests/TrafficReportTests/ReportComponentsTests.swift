@@ -136,4 +136,17 @@ struct ReportComponentsTests {
         let points = ReportMetric.sparkline(["sparkline": [["x": "Mon", "y": 1], ["x": "Tue", "y": 2]]])
         #expect(points?.map(\.value) == [1, 2])
     }
+
+    @Test("a grid's spans come from a map keyed by child and a row breaks before a span that does not fit")
+    func gridSpans() {
+        #expect(ReportGrid.spans(["columns": 3, "span": ["chart": 2, "k": 9]], ids: ["k", "chart", "x"]) == [3, 2, 1])
+        #expect(ReportGrid.spans([:], ids: ["a", "b"]) == [1, 1])
+        #expect(ReportGrid.gap("lg") == 20 && ReportGrid.gap(.number(6)) == 6 && ReportGrid.gap(nil) == 12)
+
+        let slots = ReportGridLayout.slots(spans: [1, 1, 2, 3, 1], count: 3)
+        #expect(slots.map(\.row) == [0, 0, 1, 2, 3])
+        #expect(slots.map(\.column) == [0, 1, 0, 0, 0])
+        #expect(slots.map(\.span) == [1, 1, 2, 3, 1])
+        #expect(ReportGridLayout.slots(spans: [2, 2], count: 6).map(\.span) == [2, 2])
+    }
 }

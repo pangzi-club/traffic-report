@@ -149,6 +149,28 @@ public enum ReportDocument {
         spec(for: report).elements.count
     }
 
+    /// The report's section headings in reading order, for the outline row
+    /// that jumps to them. Level `h2`, the default, names a section; an `h1`
+    /// repeats the title the window shows and an `h3` sits inside one.
+    public static func outline(for spec: Spec) -> [ReportOutlineItem] {
+        var items: [ReportOutlineItem] = []
+        var visited: Set<String> = []
+        func walk(_ key: String) {
+            guard !visited.contains(key), let element = spec.elements[key] else { return }
+            visited.insert(key)
+            let level = element.props["level"]?.stringValue
+            if element.type == "Heading", level == nil || level == "h2",
+               let text = element.props["text"]?.stringValue, !text.isEmpty {
+                items.append(ReportOutlineItem(key: key, text: text))
+            }
+            for child in element.children ?? [] {
+                walk(child)
+            }
+        }
+        walk(spec.root)
+        return items
+    }
+
     private static func decodeJSON(_ text: String) -> JSONValue? {
         try? JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))
     }

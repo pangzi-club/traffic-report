@@ -39,6 +39,8 @@ public enum ReportCatalog {
         CatalogComponent(name: "Grid", description: "Equal-width columns of children.", props: [
             CatalogProperty(name: "columns", type: "number", description: "1 to 6, default 2"),
             CatalogProperty(name: "gap", type: "string | number", description: gap),
+            CatalogProperty(name: "span", type: "object", description: "{childKey: columns} for a child that takes several columns, e.g. {\"chart\": 3}; Metric cells stretch to the row, a Card keeps its own height"),
+            CatalogProperty(name: "minWidth", type: "number", description: "The least column width before the grid uses fewer columns; default 140"),
         ]),
         CatalogComponent(name: "Separator", description: "A horizontal divider."),
         CatalogComponent(name: "Heading", description: "A section title.", props: [

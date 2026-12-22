@@ -46,7 +46,9 @@ Settings › Agent. See **CLI** below.
 - `make install` — assemble the universal bundle (`ARCHS=universal`, a single
   lipo-merged `build/<Display Name>.app`), then replace
   `/Applications/<Display Name>.app` with it; quit the running copy first (see
-  the code-signature `SIGKILL` gotcha below)
+  the code-signature `SIGKILL` gotcha below). The process is named after the
+  executable target (`pkill -x TrafficReportApp`), not the display name — and
+  `trafficreportctl` keeps talking to whichever instance is still running.
 - `make mas` — assemble the sandboxed universal App Store build and
   `build/<Display Name>-<version>-<build>.pkg` (Apple Distribution;
   `PROVISION_PROFILE` embeds a TestFlight profile)

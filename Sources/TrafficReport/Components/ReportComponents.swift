@@ -23,6 +23,7 @@ public enum ReportComponents {
         "Tabs": ComponentDefinition { AnyView(ReportTabs(context: $0)) },
         "Collapsible": ComponentDefinition { AnyView(ReportCollapsible(context: $0)) },
         "Switch": ComponentDefinition { AnyView(ReportSwitch(context: $0)) },
+        "Grid": ComponentDefinition { AnyView(ReportGrid(context: $0)) },
     ]
 
     /// The registry every report renders with.

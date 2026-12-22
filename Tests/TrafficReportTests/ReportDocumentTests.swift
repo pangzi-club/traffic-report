@@ -4,6 +4,23 @@ import Testing
 @testable import TrafficReport
 
 struct ReportDocumentTests {
+    @Test("the outline lists h2 headings in reading order and skips h1 and h3")
+    func outline() throws {
+        let text = """
+        {"root": "main", "elements": {
+          "main": {"type": "Column", "children": ["t", "a", "b"]},
+          "t": {"type": "Heading", "props": {"text": "Title", "level": "h1"}},
+          "a": {"type": "Column", "children": ["ah", "x"]},
+          "ah": {"type": "Heading", "props": {"text": "A"}},
+          "x": {"type": "Heading", "props": {"text": "A.1", "level": "h3"}},
+          "b": {"type": "Heading", "props": {"text": "B", "level": "h2"}}
+        }}
+        """
+        let spec = try ReportDocument.compile(text, format: .spec).spec
+        #expect(ReportDocument.outline(for: spec) == [.init(key: "ah", text: "A"), .init(key: "b", text: "B")])
+        #expect(ReportDocument.outline(for: .init(root: "", elements: [:])).isEmpty)
+    }
+
     @Test("content warnings name an SF Symbol that does not exist and text past what its lines show")
     func contentIssues() throws {
         let longDetail = String(repeating: "长", count: 80)

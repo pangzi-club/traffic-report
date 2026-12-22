@@ -9,6 +9,19 @@ public enum ReportFormat: String, Codable, Sendable {
     case stream
 }
 
+/// A section heading the outline row can scroll to.
+public struct ReportOutlineItem: Equatable, Identifiable, Sendable {
+    public let key: String
+    public let text: String
+
+    public var id: String { key }
+
+    public init(key: String, text: String) {
+        self.key = key
+        self.text = text
+    }
+}
+
 /// One problem found in a report: a structural spec issue or a catalog issue.
 public struct ReportIssue: Codable, Equatable, Hashable, Sendable {
     public enum Severity: String, Codable, Sendable {
