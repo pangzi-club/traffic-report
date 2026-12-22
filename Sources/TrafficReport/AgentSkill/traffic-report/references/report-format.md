@@ -109,10 +109,11 @@ the top sources:
   as issues in the `push` reply.
 - The window shows the report title itself; do not repeat it as the first
   Heading — open with the headline finding.
-- `Metric.detail` and `ListItem.subtitle` are one line each (about 40–60
-  characters); longer text is cut with an ellipsis. Keep them short and put
-  explanations in `Text` elements. A `Grid` of 4 `Metric` leaves about
-  190 pt per card: prefer 2–3 columns when the detail line is long.
+- `Metric.detail` wraps to two lines (about 50 characters in a 4-column
+  grid) and `ListItem.subtitle` is one line (about 60 characters); longer
+  text is cut with an ellipsis. Keep them short and put explanations in
+  `Text` elements. A `Grid` of 4 `Metric` leaves about 190 pt per card:
+  prefer 2–3 columns when the detail line is long.
 - `LineChart` and `BarChart` draw one series of `{x, y}` rows. The x axis
   keeps at most `xLabels` labels (default 6; the first and last always stay),
   so a 30-day trend stays readable without shortening the dates. `unit` is

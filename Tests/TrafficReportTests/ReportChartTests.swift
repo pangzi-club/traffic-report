@@ -56,4 +56,14 @@ struct ReportChartTests {
         #expect(ReportChart.axisLabel("Organic Search", count: 3) == "Organic Search")
         #expect(ReportChart.axisLabel("Direct", count: 7) == "Direct")
     }
+
+    @Test("every x label shows when the labels fit the plot width")
+    func labelsFit() {
+        let week = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        #expect(ReportChart.labelsFit(week, count: 7, width: 750))
+        let month = (0..<28).map { $0 < 7 ? "11/\(24 + $0)" : "12/\($0 - 6)" }
+        #expect(!ReportChart.labelsFit(month, count: 28, width: 750))
+        #expect(ReportChart.labelsFit(["United States", "China"], count: 2, width: 200))
+        #expect(ReportChart.labelsFit([], count: 0, width: 750))
+    }
 }

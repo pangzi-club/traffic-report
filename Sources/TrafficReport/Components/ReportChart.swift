@@ -1,21 +1,6 @@
 import Charts
 import JSONRenderCore
-import JSONRenderCatalog
-import JSONRenderSwiftUI
 import SwiftUI
-
-/// The app's own components, layered on the native catalog through
-/// `extraComponents`: same names and props as upstream where they replace a
-/// component, so specs written for the catalog keep rendering.
-public enum ReportComponents {
-    public static let definitions: [String: ComponentDefinition<AnyView>] = [
-        "LineChart": ComponentDefinition { AnyView(ReportChart(kind: .line, props: $0.props)) },
-        "BarChart": ComponentDefinition { AnyView(ReportChart(kind: .bar, props: $0.props)) },
-    ]
-
-    /// The registry every report renders with.
-    public static let registry = NativeCatalog.registry(extraComponents: definitions)
-}
 
 /// A bar or line chart over rows of `{x, y}` data, with a readable x axis:
 /// at most `xLabels` labels (first and last included, evenly spaced between),
@@ -40,22 +25,24 @@ struct ReportChart: View {
         let tint = ReportTheme.tint(props.string("tint"))
         let points = Self.points(props)
 
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             if let title = props.string("title"), !title.isEmpty {
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .reportFont(size: 12, weight: .semibold)
                     .foregroundStyle(.secondary)
             }
             if let subtitle = props.string("subtitle") ?? props.string("description"), !subtitle.isEmpty {
                 Text(subtitle)
-                    .font(.system(size: 11))
+                    .reportFont(size: 11)
                     .foregroundStyle(.secondary)
             }
             Group {
                 if points.isEmpty {
                     ReportChartPlaceholder()
                 } else {
-                    chart(points: points, tint: tint)
+                    GeometryReader { proxy in
+                        chart(points: points, tint: tint, width: proxy.size.width)
+                    }
                 }
             }
             .frame(height: height)
@@ -63,8 +50,8 @@ struct ReportChart: View {
         }
     }
 
-    private func chart(points: [Point], tint: Color) -> some View {
-        let labels = Set(xLabels(points))
+    private func chart(points: [Point], tint: Color, width: CGFloat) -> some View {
+        let labels = Set(xLabels(points, width: width))
         return Chart(points) { point in
             switch kind {
             case .bar:
@@ -106,9 +93,10 @@ struct ReportChart: View {
                 if let label = value.as(String.self), labels.contains(label) {
                     AxisValueLabel(centered: true) {
                         Text(Self.axisLabel(label, count: points.count))
-                            .font(.system(size: 11))
+                            .reportFont(size: 10)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
+                            .lineSpacing(1)
                     }
                 }
             }
@@ -120,9 +108,10 @@ struct ReportChart: View {
                 AxisValueLabel {
                     if let number = value.as(Double.self) {
                         Text(Self.yLabel(number, unit: props.string("unit")))
+                            .reportFont(size: 10)
+                            .monospacedDigit()
                     }
                 }
-                .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             }
         }
@@ -144,11 +133,36 @@ struct ReportChart: View {
         return (0..<limit).map { Int((Double($0) * Double(count - 1) / Double(limit - 1)).rounded()) }
     }
 
-    private func xLabels(_ points: [Point]) -> [String] {
+    /// The labels the x axis shows: all of them when they fit the plot width,
+    /// otherwise the evenly spread few. A spec's `xLabels` always thins.
+    private func xLabels(_ points: [Point], width: CGFloat) -> [String] {
         var seen: Set<String> = []
-        return Self.xLabelIndices(count: points.count, maxLabels: xLabelLimit)
-            .map { points[$0].label }
+        let all = points.map(\.label)
+        let showsAll = props["xLabels"] == nil
+            && Self.labelsFit(all, count: points.count, width: width - Self.yaxisWidth)
+        let chosen = showsAll
+            ? all
+            : Self.xLabelIndices(count: points.count, maxLabels: xLabelLimit).map { points[$0].label }
+        return chosen
             .filter { seen.insert($0).inserted }
+    }
+
+    /// The room the y-axis labels take from the chart's width.
+    private static let yaxisWidth: CGFloat = 40
+
+    /// Whether one label per point fits on an axis `width` points wide,
+    /// judged from the widest line of each label at the axis font size.
+    static func labelsFit(_ labels: [String], count: Int, width: CGFloat) -> Bool {
+        guard !labels.isEmpty, width > 0 else { return labels.isEmpty }
+        let widest = labels.map { labelWidth($0, count: count) }.max() ?? 0
+        return widest * CGFloat(labels.count) <= width
+    }
+
+    /// An estimate of a label's width at the axis font size, with the gap
+    /// to its neighbour.
+    static func labelWidth(_ label: String, count: Int) -> CGFloat {
+        let lines = axisLabel(label, count: count).split(separator: "\n", omittingEmptySubsequences: false)
+        return CGFloat(lines.map(\.count).max() ?? 0) * 6.5 + 12
     }
 
     /// Breaks multi-word category labels onto two lines when there are enough
@@ -204,26 +218,4 @@ private struct ReportChartPlaceholder: View {
     }
 }
 
-/// The catalog's named tints, which the app's components share with the
-/// native ones.
-enum ReportTheme {
-    static func tint(_ name: String?, fallback: Color = .accentColor) -> Color {
-        switch name {
-        case "blue": return .blue
-        case "green": return .green
-        case "orange": return .orange
-        case "red": return .red
-        case "purple": return .purple
-        case "pink": return .pink
-        case "teal": return .teal
-        case "indigo": return .indigo
-        case "yellow": return .yellow
-        case "brown": return .brown
-        case "gray", "grey": return .gray
-        case "mint": return .mint
-        case "cyan": return .cyan
-        default: return fallback
-        }
-    }
-}
 
