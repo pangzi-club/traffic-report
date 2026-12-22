@@ -83,7 +83,7 @@ struct AgentSocketTests {
 
         let list = try decode(AgentCommands.ReportList.self, try await send(.init(method: .reports), socketURL: socketURL))
         #expect(list.reports.map(\.id) == [weekly.id.uuidString])
-        #expect(list.reports[0].elements == 17)
+        #expect(list.reports[0].elements == 19)
 
         let snapshot = try decode(AgentCommands.Snapshot.self, try await send(.init(method: .snapshot), socketURL: socketURL))
         #expect(snapshot.reports.count == 1)

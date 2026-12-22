@@ -44,7 +44,7 @@ struct ReportTable: View {
     var body: some View {
         let columns = Self.columns(props)
         let rows = Self.rows(props, columns: columns)
-        let limit = (props.number("limit") ?? 0).clampedInt(to: 1...1000, fallback: 0)
+        let limit = Self.limit(props)
         let truncates = limit > 0 && rows.count > limit
         let visible = truncates && !showsAll ? Array(rows.prefix(limit)) : rows
         let compact = props.bool("compact") ?? false
@@ -125,6 +125,11 @@ struct ReportTable: View {
     }
 
     // MARK: Model
+
+    /// The most rows to show at first: 0 shows them all.
+    static func limit(_ props: [String: JSONValue]) -> Int {
+        props.number("limit").map { $0.clampedInt(to: 1...1000, fallback: 0) } ?? 0
+    }
 
     static func columns(_ props: [String: JSONValue]) -> [Column] {
         let items = props["columns"]?.arrayValue ?? []

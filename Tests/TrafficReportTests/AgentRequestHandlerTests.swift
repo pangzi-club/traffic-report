@@ -94,7 +94,7 @@ struct AgentRequestHandlerTests {
         #expect(snapshot.reports[0].complete == false)
         #expect(snapshot.reports[0].issues == nil)
         #expect(snapshot.reports[1].format == "spec")
-        #expect(snapshot.reports[1].elements == 17)
+        #expect(snapshot.reports[1].elements == 19)
         #expect(snapshot.reports[1].issues == 0)
         #expect(snapshot.reports[1].site == "example.com")
     }
@@ -137,7 +137,7 @@ struct AgentRequestHandlerTests {
         #expect(reply.report.title == "Weekly")
         #expect(reply.report.format == "spec")
         #expect(reply.report.complete)
-        #expect(reply.report.elements == 17)
+        #expect(reply.report.elements == 19)
         #expect(reply.issues.isEmpty)
         #expect(reply.patches == 0)
         #expect(harness.store.reports.map(\.title) == ["Weekly"])
@@ -191,7 +191,7 @@ struct AgentRequestHandlerTests {
         #expect(pushed.report.format == "stream")
         #expect(pushed.report.complete == false)
         #expect(pushed.patches > 0)
-        #expect(pushed.report.elements < 17)
+        #expect(pushed.report.elements < 19)
         #expect(pushed.issues.isEmpty)
 
         let rest = lines.dropFirst(7).joined(separator: "\n")
@@ -201,7 +201,7 @@ struct AgentRequestHandlerTests {
         )
         #expect(appended.detail == "appended")
         #expect(appended.report.complete == false)
-        #expect(appended.report.elements == 17)
+        #expect(appended.report.elements == 19)
 
         let finished = try decode(
             AgentCommands.ReportReply.self,

@@ -27,6 +27,11 @@ struct ReportComponentsTests {
         #expect(rows[1].cells.map { $0?.displayString } == ["/zh", "938", nil])
         // `visits` holds a string in one row, so only `share` is numeric.
         #expect(ReportTable.numericColumns(rows, columns: columns) == [2])
+        // No limit shows every row; a limit counts from one.
+        #expect(ReportTable.limit(props) == 0)
+        #expect(ReportTable.limit(["limit": .number(5)]) == 5)
+        #expect(ReportTable.limit(["limit": .number(0)]) == 1)
+        #expect(ReportTable.limit(["limit": .number(5000)]) == 1000)
     }
 
     @Test("table numbers group, take percent and decimals, and strings show as written")

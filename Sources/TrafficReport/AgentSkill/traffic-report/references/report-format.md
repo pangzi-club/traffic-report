@@ -67,29 +67,36 @@ A visibility condition is `{"$state": "/showAlert"}` (true when truthy),
 
 ## Complete example
 
-A weekly report with a finding, KPIs, a toggleable alert, a trend chart and
-the top sources:
+A weekly report with a finding, KPIs, a toggleable alert, a two-week trend,
+the top sources and a table of top pages:
 
 ```json
 {
   "root": "main",
   "state": { "showAlert": true },
   "elements": {
-    "main": { "type": "Column", "gap": "lg", "children": ["title", "summary", "kpis", "alert-switch", "alert", "trend-card", "sources"] },
+    "main": { "type": "Column", "gap": "lg", "children": ["title", "summary", "kpis", "alert-switch", "alert", "trend-card", "sources", "pages"] },
     "title": { "type": "Heading", "props": { "text": "Weekly traffic — example.com", "level": "h1" } },
     "summary": { "type": "Text", "props": { "text": "Visits fell 12% week over week. The drop is concentrated in search traffic to the pricing page; direct and referral traffic are flat.", "variant": "lead" } },
     "kpis": { "type": "Row", "gap": "md", "children": ["kpi-visits", "kpi-visitors", "kpi-bounce"] },
     "kpi-visits": { "type": "Metric", "props": { "label": "Visits", "value": "12,410", "trend": "down", "detail": "−12% vs. last week", "icon": "eye" } },
     "kpi-visitors": { "type": "Metric", "props": { "label": "Unique visitors", "value": "8,930", "trend": "down", "detail": "−8% vs. last week", "icon": "person.2" } },
-    "kpi-bounce": { "type": "Metric", "props": { "label": "Bounce rate", "value": "54%", "trend": "up", "detail": "+6 pts vs. last week", "icon": "arrow.uturn.left", "tint": "orange" } },
+    "kpi-bounce": { "type": "Metric", "props": { "label": "Bounce rate", "value": "54%", "trend": "up", "sentiment": "bad", "detail": "+6 pts vs. last week", "icon": "arrow.uturn.left", "tint": "orange" } },
     "alert-switch": { "type": "Switch", "props": { "label": "Show the finding", "checked": { "$bindState": "/showAlert" } } },
     "alert": { "type": "Alert", "visible": { "$state": "/showAlert" }, "props": { "type": "warning", "title": "Pricing page bounce rate jumped to 68%", "message": "It was 41% the week before. Check the hero copy that shipped on Tuesday." } },
     "trend-card": { "type": "Card", "props": { "title": "Daily visits", "description": "Last 7 days" }, "children": ["trend"] },
-    "trend": { "type": "LineChart", "props": { "data": [
-      { "x": "Mon", "y": 1840 }, { "x": "Tue", "y": 1910 }, { "x": "Wed", "y": 1760 },
-      { "x": "Thu", "y": 1690 }, { "x": "Fri", "y": 1520 }, { "x": "Sat", "y": 1180 },
-      { "x": "Sun", "y": 1310 }
-    ], "height": 200 } },
+    "trend": { "type": "LineChart", "props": { "height": 200, "series": [
+      { "name": "This week", "data": [
+        { "x": "Mon", "y": 1840 }, { "x": "Tue", "y": 1910 }, { "x": "Wed", "y": 1760 },
+        { "x": "Thu", "y": 1690 }, { "x": "Fri", "y": 1520 }, { "x": "Sat", "y": 1180 },
+        { "x": "Sun", "y": 1310 }
+      ] },
+      { "name": "Last week", "tint": "gray", "data": [
+        { "x": "Mon", "y": 2090 }, { "x": "Tue", "y": 2150 }, { "x": "Wed", "y": 2040 },
+        { "x": "Thu", "y": 1980 }, { "x": "Fri", "y": 1810 }, { "x": "Sat", "y": 1420 },
+        { "x": "Sun", "y": 1540 }
+      ] }
+    ] } },
     "sources": { "type": "Card", "props": { "title": "Top sources" }, "children": ["sources-chart", "sources-list"] },
     "sources-chart": { "type": "BarChart", "props": { "data": [
       { "x": "Search", "y": 5820 }, { "x": "Direct", "y": 3110 }, { "x": "Referral", "y": 2040 },
@@ -97,8 +104,20 @@ the top sources:
     ], "height": 170 } },
     "sources-list": { "type": "List", "children": ["source-1", "source-2", "source-3"] },
     "source-1": { "type": "ListItem", "props": { "title": "google.com", "subtitle": "Search", "trailing": "5,820", "icon": "magnifyingglass" } },
-    "source-2": { "type": "ListItem", "props": { "title": "newsletter", "subtitle": "Email", "trailing": "460", "icon": "envelope" } },
-    "source-3": { "type": "ListItem", "props": { "title": "news.ycombinator.com", "subtitle": "Referral", "trailing": "1,210", "icon": "link" } }
+    "source-2": { "type": "ListItem", "props": { "title": "newsletter", "subtitle": "Email", "trailing": "460", "icon": "envelope", "badge": { "text": "New", "variant": "success" } } },
+    "source-3": { "type": "ListItem", "props": { "title": "news.ycombinator.com", "subtitle": "Referral", "trailing": "1,210", "icon": "link" } },
+    "pages": { "type": "Card", "props": { "title": "Top pages", "description": "Visits, share of total and change vs. last week" }, "children": ["pages-table"] },
+    "pages-table": { "type": "Table", "props": { "columns": [
+      { "key": "page", "title": "Page", "width": 1.6 },
+      { "key": "visits", "title": "Visits" },
+      { "key": "share", "title": "Share", "format": "percent", "decimals": 1 },
+      { "key": "change", "title": "Change" }
+    ], "rows": [
+      { "page": "/", "visits": 6120, "share": 28.1, "change": "−4%" },
+      { "page": "/pricing", "visits": 2310, "share": 10.6, "change": "−31%" },
+      { "page": "/docs", "visits": 1480, "share": 6.8, "change": "+2%" },
+      { "page": "/blog/launch", "visits": 920, "share": 4.2, "change": "new" }
+    ] } }
   }
 }
 ```
@@ -114,12 +133,25 @@ the top sources:
   text is cut with an ellipsis. Keep them short and put explanations in
   `Text` elements. A `Grid` of 4 `Metric` leaves about 190 pt per card:
   prefer 2–3 columns when the detail line is long.
-- `LineChart` and `BarChart` draw one series of `{x, y}` rows. The x axis
-  keeps at most `xLabels` labels (default 6; the first and last always stay),
-  so a 30-day trend stays readable without shortening the dates. `unit` is
-  appended to the y-axis numbers and `subtitle` is a caption under the title.
-  To compare two periods, place two charts in a `Row`, or use a `List` with
-  the numbers as `trailing` values.
+- `LineChart` and `BarChart` draw `data`, one series of `{x, y}` rows, or
+  `series`, several `{name, data, tint?}` entries over the same x: one line
+  per series with a legend, or bars side by side (`mode: "stacked"` stacks
+  them) — the way to compare this period with the last. The x axis keeps at
+  most `xLabels` labels (default 6; the first and last always stay), so a
+  30-day trend stays readable. `unit` is appended to the y-axis numbers and
+  `subtitle` is a caption under the title.
+- `Metric.trend` (`up`, `down`, `flat`) only points the arrow;
+  `sentiment` (`good`, `bad`, `neutral`) colors it, so a bounce rate that
+  fell is `"trend": "down", "sentiment": "good"`. `Delta` puts the same
+  arrow, value and label on its own, for a sentence or a `Row`.
+- `Table` lines up rows against named `columns` (`key`, `title`, `align`,
+  `width`, `format`, `decimals`, `unit`): every channel against every
+  metric, which a `List` of subtitles cannot do. Numbers right-align and
+  group by default; `format: "percent"` appends % to a number already in
+  percent units. `limit` shows the first rows behind a "Show all" control.
+  Put a `Table` in a `Card` with a `title`.
+- `ListItem.badge` (`{text, variant}` or text) marks a row — "new",
+  "internal traffic" — without spending its subtitle on it.
 - An SF Symbol name that does not exist renders as a blank icon.
 - `Button` actions: `setState`, `pushState`, `removeState`. No network, no
   custom actions, no code from the document runs.

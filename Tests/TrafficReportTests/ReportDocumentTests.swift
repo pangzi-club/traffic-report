@@ -21,7 +21,7 @@ struct ReportDocumentTests {
         let fromSpec = try ReportDocument.compile(ReportSamples.weekly, format: .spec)
         let fromStream = try ReportDocument.compile(ReportSamples.weeklyStream, format: .stream)
         #expect(fromSpec.patchCount == 0)
-        #expect(fromSpec.spec.elements.count == 17)
+        #expect(fromSpec.spec.elements.count == 19)
         #expect(fromStream.patchCount > 17)
         #expect(fromStream.spec == fromSpec.spec)
     }
