@@ -1,0 +1,115 @@
+import Foundation
+import JSONRenderCore
+
+/// Turns a report's text into a renderable spec and finds what is wrong with
+/// it. Pure functions, so the store, the views and the agent handler all read
+/// a report the same way.
+public enum ReportDocument {
+    public enum Failure: Error, Equatable, CustomStringConvertible {
+        case empty
+        /// Not JSON at all.
+        case notJSON
+        /// JSON, but neither a spec nor a patch stream.
+        case notASpec
+
+        public var description: String {
+            switch self {
+            case .empty:
+                return "the document is empty"
+            case .notJSON:
+                return "the document is not valid JSON"
+            case .notASpec:
+                return "the document is neither a spec (an object with \"root\" and \"elements\") nor a JSONL patch stream (one {\"op\", \"path\"} object per line)"
+            }
+        }
+    }
+
+    public struct Compiled: Equatable {
+        public var spec: Spec
+        /// Patches applied so far; 0 for a complete spec.
+        public var patchCount: Int
+    }
+
+    /// Guesses the format from the first bytes, so a report can be classified
+    /// before its first line has fully arrived.
+    public static func detect(_ text: String) -> ReportFormat? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.first == "{" else { return nil }
+        if let whole = decodeJSON(trimmed),
+           case .object(let fields) = whole, fields["elements"] != nil || fields["root"] != nil {
+            return .spec
+        }
+        let firstLine = String(trimmed.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first ?? "")
+        if let line = decodeJSON(firstLine), case .object(let fields) = line, fields["op"] != nil {
+            return .stream
+        }
+        // A stream whose first line is still arriving only shows its opening.
+        return firstLine.contains("\"op\"") ? .stream : nil
+    }
+
+    /// Compiles the document: a spec is decoded as is, a stream is replayed
+    /// through the JSONL compiler and decoded partially.
+    public static func compile(_ text: String, format: ReportFormat) throws -> Compiled {
+        switch format {
+        case .spec:
+            guard let json = decodeJSON(text) else { throw Failure.notJSON }
+            guard case .object(let fields) = json, fields["elements"] != nil || fields["root"] != nil else {
+                throw Failure.notASpec
+            }
+            return Compiled(spec: Spec.decodePartial(json), patchCount: 0)
+        case .stream:
+            let compiler = SpecStreamCompiler()
+            compiler.push(text)
+            let result = compiler.getResult()
+            return Compiled(spec: Spec.decodePartial(result), patchCount: compiler.getPatches().count)
+        }
+    }
+
+    /// Everything wrong with a spec: structural issues from the validator and
+    /// vocabulary issues from the catalog. A stream that is still arriving
+    /// reports missing children, so only trust this once it is complete.
+    public static func issues(for spec: Spec) -> [ReportIssue] {
+        var issues = validateSpec(spec).issues.map { issue in
+            ReportIssue(
+                severity: issue.severity == .error ? .error : .warning,
+                code: issue.code.rawValue,
+                message: issue.message,
+                elementKey: issue.elementKey
+            )
+        }
+        issues += validateCatalog(spec, catalog: ReportCatalog.catalog).map { issue in
+            ReportIssue(
+                severity: .warning,
+                code: issue.code.rawValue,
+                message: issue.message,
+                elementKey: issue.elementKey
+            )
+        }
+        return issues
+    }
+
+    /// Everything wrong with a report's document, or nil while it is still
+    /// streaming.
+    public static func issues(for report: Report) -> [ReportIssue]? {
+        guard report.isComplete, let compiled = try? compile(report.text, format: report.format) else { return nil }
+        return issues(for: compiled.spec)
+    }
+
+    /// A spec that renders nothing, for a report that cannot be compiled.
+    public static let emptySpec = Spec(root: "", elements: [:])
+
+    /// A best-effort spec for rendering: the compiled one, or an empty spec.
+    public static func spec(for report: Report) -> Spec {
+        (try? compile(report.text, format: report.format))?.spec ?? emptySpec
+    }
+
+    /// The number of elements a report currently has.
+    public static func elementCount(of report: Report) -> Int {
+        spec(for: report).elements.count
+    }
+
+    private static func decodeJSON(_ text: String) -> JSONValue? {
+        try? JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))
+    }
+}
+

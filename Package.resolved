@@ -1,0 +1,23 @@
+{
+  "pins" : [
+    {
+      "identity" : "json-render",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/vercel-labs/json-render.git",
+      "state" : {
+        "revision" : "35cd3fc05c471f9e1afdc343571fd506dbf1d77c",
+        "version" : "0.24.0"
+      }
+    },
+    {
+      "identity" : "msp",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/pangzi-club/msp.git",
+      "state" : {
+        "revision" : "56db10dc5e9936bec63f549db6eb9c93ed1c5cb9",
+        "version" : "0.1.2"
+      }
+    }
+  ],
+  "version" : 2
+}

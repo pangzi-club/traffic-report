@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "name": "Debug TrafficReportApp",
+      "target": "TrafficReportApp",
+      "configuration": "debug",
+      "preLaunchTask": "swift: Build Debug TrafficReportApp"
+    },
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "name": "Release TrafficReportApp",
+      "target": "TrafficReportApp",
+      "configuration": "release",
+      "preLaunchTask": "swift: Build Release TrafficReportApp"
+    }
+  ]
+}

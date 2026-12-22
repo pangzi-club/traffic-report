@@ -1,0 +1,5 @@
+interface:
+  display_name: "traffic-report"
+  short_description: "Push traffic reports to TrafficReport"
+  default_prompt: "Use $traffic-report to analyze my site's traffic for last week and push a report to TrafficReport."
+
